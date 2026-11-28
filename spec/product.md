@@ -88,6 +88,16 @@ Each item is checkable against the running app.
     private data (question log) and edit only their own store. Anyone can read a store's
     public info and this month's usage count, and can add a valid question entry, but
     cannot read, change or delete question entries.
+16. **Contest-ready repo.** The repo root has `LICENSE` (the full Apache License 2.0
+    text) and `README.md`. The README covers, in this order: what Shop Helper is and
+    its value proposition; how it uses Firebase AI Logic hybrid inference at runtime
+    (naming the adapter folder `src/ai/` and the engine order on-device → cloud →
+    basic mode); the feature list; a "Built during the contest" section saying the
+    project was newly built from a written spec between Nov 11 and Nov 30, 2026 with
+    AI coding assistants and no other pre-existing code; local setup (install,
+    emulators, seed, dev server, tests, build); and the owner's steps for a real
+    Firebase project (env vars, App Check, Remote Config keys, Firestore TTL policy,
+    deploy). It contains no keys, secrets or personal data.
 
 ## Core flows
 
