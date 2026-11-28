@@ -83,7 +83,31 @@ Each item is checkable against the running app.
     then removes every logged question for the store; Insights shows the empty state.
 14. **Demo shop.** `/demo/` is a nutrition shop page (fictional "Sunrise Nutrition",
     seeded products, FAQs, policies) with the widget installed, used for the video.
-    A seed script creates the demo store in the emulator.
+    A seed script creates the demo store in the emulator, with exactly this content:
+    - Owner account (Auth emulator, Google provider): email `owner@sunrise.test`,
+      display name "Sunrise Owner".
+    - Name "Sunrise Nutrition"; greeting "Hi! Ask me anything about Sunrise Nutrition.";
+      hours "Mon–Sat 9am–7pm, Sun 11am–5pm"; phone "(555) 010-0199"; email
+      "hello@sunrisenutrition.test"; address "123 Main St, Springfield"; budget 300.
+    - Products: Whey Protein Vanilla, $39.99, in stock; Creatine Monohydrate, $24.99,
+      in stock; Berry Blast Pre-Workout, $34.99, out of stock; Daily Multivitamin,
+      $19.99, in stock.
+    - FAQs: "Do you offer free shipping?" → "Yes, shipping is free on orders over $50.";
+      "What is your return policy?" → "Unopened items can be returned within 30 days
+      for a full refund."; "Do you have a loyalty program?" → "Yes, you earn 1 point
+      per dollar and get $5 off for every 100 points."
+    - Policies: shipping and returns say the same as the two FAQs above.
+    - 12 sample questions: "Do you offer free shipping?", "do you offer free shipping"
+      and "Do you offer FREE shipping??" (shipping, answered, device); "Do you sell
+      ashwagandha?" three times (product, missingProduct "ashwagandha", unanswered;
+      device, device, cloud); "Do you carry magnesium glycinate?" (missingProduct
+      "magnesium glycinate", unanswered, cloud); "Do you offer student discounts?"
+      (pricing, unanswered, device); "What are your hours?" (hours, answered, device);
+      "How much is the whey protein?" (pricing, answered, cloud); "What is your return
+      policy?" (returns, answered, basic); "Is the creatine in stock?" (product,
+      answered, device).
+    Re-running the seed restores exactly this state (profile, budget, the 12 questions,
+    no cloud usage this month).
 15. **Isolation.** A signed-in owner can read and change only their own store's
     private data (question log) and edit only their own store. Anyone can read a store's
     public info and this month's usage count, and can add a valid question entry, but

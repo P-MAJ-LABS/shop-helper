@@ -107,6 +107,21 @@ interval; the widget never waits more than 3 s for it.
 `VITE_AI_TWIN`, `VITE_WIDGET_ORIGIN` (the URL the snippet points at).
 Local dev: emulators (auth, firestore) on project `demo-shop-helper` + the AI twin.
 
+## Local run
+
+`npm run dev:all` starts the Auth and Firestore emulators, runs the seed, and serves the
+Vite dev server with `VITE_USE_EMULATORS=true` and `VITE_AI_TWIN=true`, all from one
+command. `.lax-launch.json` runs the same command. The dashboard is at `/`, the demo
+shop at `/demo/`.
+
+- Dashboard pages are hash routes: `#/store`, `#/embed`, `#/insights`, `#/budget`.
+  Navigating between them keeps the URL query string, so twin controls set on the
+  dashboard URL reach the Embed page's live preview.
+- Sign-in: in emulator mode `signInWithRedirect` (the Auth emulator's sign-in page opens
+  in the same tab, where an existing account can be picked or a new one added); in a
+  real project `signInWithPopup`.
+- The 30 s AI timeout is a named constant the tests can shorten.
+
 ## Data store
 
 Firestore, shapes in `product.md`. Schema changes are additive in v1; validation lives
