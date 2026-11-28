@@ -5,7 +5,7 @@ the AI twin; deploying is the owner's action). Contest deadline: Nov 30, 2026, 2
 
 ## Scenario index
 
-Not sealed yet: waiting for the owner's yes on the plan.
+Sealed 2026-11-28 (13 scenarios), after the owner approved the scenarios and the plan.
 
 | File | Kind | Covers |
 |---|---|---|
@@ -15,7 +15,7 @@ Not sealed yet: waiting for the owner's yes on the plan.
 | 04-ai-failure-basic-mode.md | checkable | done-list 7, 9; constitution 10 |
 | 05-honest-unknown.md | checkable | done-list 5, 8 |
 | 06-widget-behaviour.md | checkable | done-list 4; product.md flow 2 |
-| 07-owner-onboarding.md | checkable | done-list 1, 2, 15; product.md flow 1 |
+| 07-owner-onboarding.md | checkable | done-list 1, 2; product.md flow 1 |
 | 08-embed-and-preview.md | checkable | done-list 3; constitution 5 |
 | 09-insights-seeded.md | checkable | done-list 11; product.md flow 3 |
 | 10-question-reaches-insights.md | checkable | done-list 10, 11; constitution 6 |
