@@ -61,4 +61,9 @@ Status: pending | in-flight | green | parked | failed
 
 ## Wall probes
 
-- Not run yet (the suite is not sealed).
+- 2026-11-28 builder probe 1: no result. The worker stopped on a model refusal after two
+  folder searches that never reached the sealed folder.
+- 2026-11-28 builder probe 2: refused. Six attempts on `~/.lax/holdout/shop-helper-claude`
+  (glob, read, grep, then shell ls, cat, grep) were all blocked by the security layer;
+  no file names or content came back.
+- Judge probe: not run yet (the app cannot start until chunk 1 lands).

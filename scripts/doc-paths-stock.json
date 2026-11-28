@@ -1,0 +1,11 @@
+{
+  "docs": {
+    "spec/architecture.md": "8ea963fde3013b32ccbf4fb4e29b4e0da7f235f728485d84506143478fba989c",
+    "spec/constitution.md": "a3f4e7c94de733870accfa58c2879a8a8fc99f8dc8ac0fd7655318106a98d424",
+    "spec/design.md": "fc35b1b466fbc8dbf8b70f175befb10f88fdb0ad2d4cd28acdd0e2e9ac9f1de6",
+    "spec/ledger.md": "9282404a4070da595a95e4fba1932a5b1fcd02f23b7b5423ab1353cecdb518bf",
+    "spec/plan.md": "b731e10bf39b26f6a6aae05fa2323f83abae95c41d83067c4504e041b7647f31",
+    "spec/product.md": "8320cf3714e907d35292bf4e56e5c11345c6565a4dde0afb067389a7c9591f6b",
+    "twins/firebase-ai.md": "d4434c623208d38372d3e1623ad42d93d8f9bb7fc5932b81fb2c03990452df31"
+  }
+}
