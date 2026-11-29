@@ -147,29 +147,36 @@ export function createWidgetPanel(page: Document, options: PanelOptions): Widget
     const length = parts.input.value.length;
     parts.counter.textContent = `${length}/${options.maxChars}`;
     parts.counter.classList.toggle('at-limit', length >= options.maxChars);
-    parts.send.disabled = busy || parts.input.value.trim() === '' || length > options.maxChars;
+    parts.send.disabled = parts.input.value.trim() === '' || length > options.maxChars;
   };
 
-  const submit = async () => {
-    const question = parts.input.value.trim();
-    if (busy || question === '' || question.length > options.maxChars) return;
+  // A question sent while an answer is still coming waits here, its bubble already shown.
+  const waiting: string[] = [];
+  const answerWaiting = async () => {
     busy = true;
+    for (let question = waiting.shift(); question !== undefined; question = waiting.shift()) {
+      const before = history.slice();
+      history.push({ role: 'visitor', text: question });
+      const thinking = addBubble('helper', WIDGET_TEXT.thinking);
+      thinking.classList.add('thinking');
+      thinking.setAttribute('aria-busy', 'true');
+      const reply = await options.ask(question, before);
+      // Replaced in place, so each answer sits under its own question even when more were sent meanwhile.
+      thinking.replaceWith(element(page, 'div', 'bubble from-helper', reply.text), engineLabel(page, reply.engine));
+      scrollDown();
+      history.push({ role: 'helper', text: reply.text });
+    }
+    busy = false;
+  };
+
+  const submit = () => {
+    const question = parts.input.value.trim();
+    if (question === '' || question.length > options.maxChars) return;
     parts.input.value = '';
     refresh();
-    const before = history.slice();
-    history.push({ role: 'visitor', text: question });
     addBubble('visitor', question);
-    const thinking = addBubble('helper', WIDGET_TEXT.thinking);
-    thinking.classList.add('thinking');
-    thinking.setAttribute('aria-busy', 'true');
-    const reply = await options.ask(question, before);
-    thinking.remove();
-    addBubble('helper', reply.text);
-    parts.messages.append(engineLabel(page, reply.engine));
-    scrollDown();
-    history.push({ role: 'helper', text: reply.text });
-    busy = false;
-    refresh();
+    waiting.push(question);
+    if (!busy) void answerWaiting();
   };
 
   const open = () => {
@@ -184,7 +191,7 @@ export function createWidgetPanel(page: Document, options: PanelOptions): Widget
     parts.launcher.focus();
   };
 
-  addBubble('helper', options.greeting);
+  if (options.greeting.trim() !== '') addBubble('helper', options.greeting);
   parts.launcher.addEventListener('click', () => (parts.panel.hidden ? open() : close()));
   parts.closeButton.addEventListener('click', close);
   parts.panel.addEventListener('keydown', (event) => {

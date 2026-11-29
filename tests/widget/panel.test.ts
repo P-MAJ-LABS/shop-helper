@@ -132,6 +132,57 @@ describe('the chat button and panel', () => {
     expect(ask.mock.calls[0][0]).toHaveLength(500);
   });
 
+  it('skips the greeting bubble when the greeting is blank, and still shows the store name', () => {
+    const { $, shadow } = mount({ greeting: '   ' });
+    $<HTMLButtonElement>('.launcher').click();
+    expect($('.title').textContent).toBe('Sunrise Nutrition');
+    expect(shadow.querySelectorAll('.bubble')).toHaveLength(0);
+  });
+
+  it.each([
+    ['the Send button', (form: HTMLFormElement) => form.requestSubmit()],
+    ['Enter', (_form: HTMLFormElement, input: HTMLTextAreaElement) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))],
+  ] as const)('queues a question sent with %s while an answer is pending and asks it next', async (_how, send) => {
+    const finishers: Array<(reply: PanelReply) => void> = [];
+    const ask = vi.fn<PanelOptions['ask']>(() => new Promise((resolve) => finishers.push(resolve)));
+    const { $, shadow } = mount({ greeting: '', ask });
+    const form = $<HTMLFormElement>('form');
+    const input = $<HTMLTextAreaElement>('textarea');
+    const bubbles = () => Array.from(shadow.querySelectorAll('.bubble'), (bubble) => bubble.textContent);
+
+    type(input, 'Question A?');
+    send(form, input);
+    type(input, 'Question B?');
+    expect($<HTMLButtonElement>('.send').disabled).toBe(false);
+    send(form, input);
+
+    expect(input.value).toBe('');
+    expect(bubbles()).toEqual(['Question A?', WIDGET_TEXT.thinking, 'Question B?']);
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    finishers[0]({ text: 'Answer A.', engine: 'device' });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(ask.mock.calls[1]).toEqual([
+      'Question B?',
+      [
+        { role: 'visitor', text: 'Question A?' },
+        { role: 'helper', text: 'Answer A.' },
+      ],
+    ]);
+    finishers[1]({ text: 'Answer B.', engine: 'cloud' });
+    await vi.waitFor(() => expect(shadow.querySelector('.thinking')).toBeNull());
+
+    expect(bubbles()).toEqual(['Question A?', 'Answer A.', 'Question B?', 'Answer B.']);
+    expect(shadow.querySelectorAll('.pill')).toHaveLength(2);
+  });
+
+  it('keeps Send disabled for an empty box while an answer is pending', () => {
+    const { $ } = mount({ ask: () => new Promise(() => {}) });
+    type($('textarea'), 'Hello?');
+    $<HTMLFormElement>('form').requestSubmit();
+    expect($<HTMLButtonElement>('.send').disabled).toBe(true);
+  });
+
   it('shows text with markup in it as text', async () => {
     const { $, shadow } = mount({ ask: async () => ({ text: '<img src=x onerror=alert(1)>', engine: 'basic' }) });
     type($('textarea'), '<b>hi</b>');
