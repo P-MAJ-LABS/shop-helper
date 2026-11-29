@@ -23,3 +23,15 @@ Evidence it is wrong: src/dashboard/insights/InsightsView.tsx:75: `<a className=
 
 Follow-ups it left, not blocking:
 - Recheck at the finish gates that scenario 09 passes on the fixed judge driver.
+
+
+## Chunk 1012 — Finish fix 1: hostile findings (added 2026-11-29)
+
+Landed by the build lead with a check owed to the owner: In the real Firebase project: deploy the rules (`firebase deploy --only firestore:rules`); enforce App Check for Firestore and Firebase AI Logic; set AI Logic per-user rate limits and a billing budget alert. Then confirm an unattested script can't write usage or question docs, and that the widget on a registered domain still answers.
+Why: The two high-impact findings are fixed in the rules and pass the skeptic's own probes: one store per owner (2 and 10 tabs at once give one store, a second store is refused), and one store per account. Fake catalog products, backdated createdAt and unlimited spam are also refused. What still reproduces, a slowed budget drain (10 a minute) and visitor-written missingProduct text, can't be closed in Firestore rules. The spec makes visitors anonymous with no backend, and a real visitor asking "do you sell cheap pills" legitimately produces the same entry the attacker writes. architecture.md already names the mitigation: App Check enforcement and AI Logic quotas, which are set in the owner's real Firebase console with billing. Another round can't change that.
+
+Follow-ups it left, not blocking:
+- Rate limits picked by the build: 10 cloud answers and 20 logged questions per store per minute (src/data/rateWindow.ts, mirrored in firestore.rules). The owner can change them at the walkthrough.
+- Question createdAt is now server time (the spec said visitor clock within a day); update spec/architecture.md and product.md.
+- spec/architecture.md (Auth) still says a second store per owner is prevented client-side only. Rules now enforce it through owners/{uid}; update that paragraph and the data model.
+- Prompt-injected tags (topic, answered, missingProduct) can still mislead Insights; App Check doesn't stop a visitor typing them. Possible later fix: Insights shows a missingProduct only after it is asked from N separate sessions.
