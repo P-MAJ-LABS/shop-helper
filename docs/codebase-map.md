@@ -5,16 +5,17 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 5 modules · 4 with no importer · 23 non-test source files · 0 loose files at the source root · 0 oversized · 0 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 6 modules · 4 with no importer · 27 non-test source files · 0 loose files at the source root · 0 oversized · 0 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
 | Module | Importers | Files | Size | Oversized |
 |---|--:|--:|:--:|--:|
+| `src/shared/` | 4 | 10 | M |  |
 | `src/firebase/` | 3 | 5 | S |  |
 | `src/config/` | 0 | 1 | S |  |
 | `src/dashboard/` | 0 | 4 | S |  |
-| `src/shared/` | 0 | 10 | M |  |
+| `src/data/` | 0 | 4 | S |  |
 | `src/widget/` | 0 | 3 | S |  |
 
 ## Module dependencies
@@ -23,10 +24,11 @@ Which modules each module imports from. A new entry here is a new coupling — r
 
 | Module | Depends on |
 |---|---|
+| `src/shared/` | — |
 | `src/firebase/` | — |
 | `src/config/` | `src/firebase/` |
 | `src/dashboard/` | `src/firebase/` |
-| `src/shared/` | — |
+| `src/data/` | `src/shared/` |
 | `src/widget/` | `src/firebase/` |
 
 ## Module cycles
@@ -39,7 +41,7 @@ None.
 
 - `src/config/` — dead, or reached at runtime (then pass `--entry src/config`)
 - `src/dashboard/` — dead, or reached at runtime (then pass `--entry src/dashboard`)
-- `src/shared/` — dead, or reached at runtime (then pass `--entry src/shared`)
+- `src/data/` — dead, or reached at runtime (then pass `--entry src/data`)
 - `src/widget/` — dead, or reached at runtime (then pass `--entry src/widget`)
 
 ## Oversized

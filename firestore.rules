@@ -1,10 +1,193 @@
 rules_version = '2';
 
+// The backend. There is no server code, so every ownership check, field shape,
+// size limit and budget limit is here. The store limits repeat
+// src/shared/storeSchema.ts (STORE_LIMITS); tests/rules/ feeds the same
+// fixtures to both, so a limit changed in one place only fails a test.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Nothing is readable or writable until a rule below says so.
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    function storePath(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId);
+    }
+
+    function ownsStore(storeId) {
+      return request.auth != null && get(storePath(storeId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Exactly these fields, no more and no fewer. Anything but a map has no keys() and is refused.
+    function hasKeys(value, keys) {
+      return value.keys().toSet() == keys.toSet();
+    }
+
+    // size() counts a text the way JavaScript's length does, which is what the editor's limits count.
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Something other than white space, by the same list of white space JavaScript's trim() uses.
+    function hasText(value) {
+      return value.matches('(?s).*[^\\s\\x0B\\pZ\\x{FEFF}].*');
+    }
+
+    // A list of texts, none longer than max.
+    //
+    // Rules have no loops, and a request is refused after 1000 expressions;
+    // checking one product field by field costs about 60, so 30 products could
+    // never be checked one at a time. A list is therefore checked whole, as one
+    // text joined on U+0001:
+    //  - joined and split again it is the same list only when every entry is a
+    //    text without U+0001 in it (a number would come back as a text, a map
+    //    cannot be joined at all). The '.' added at the end keeps an empty list
+    //    and trailing empty entries intact through the split.
+    //  - a pattern then holds each entry to max. A pattern counts a character
+    //    outside the basic plane (an emoji) as one where length counts two, so
+    //    each is first replaced by two letters.
+    function textList(list, max) {
+      let closed = list.concat(['.']);
+      let entry = '[^\\x01]{0,' + string(max) + '}';
+      return closed.join('\u0001').split('\u0001') == closed
+        && list.join('\u0001').replace('[\\x{10000}-\\x{10FFFF}]', 'xx').matches(entry + '(\\x01' + entry + ')*');
+    }
+
+    // ---- Stores -----------------------------------------------------------
+    // Products and FAQs are held as one list per field (see textList), each
+    // list the same length: row 3 is entry 3 of every list.
+
+    function validProducts(products) {
+      return hasKeys(products, ['name', 'price', 'description', 'inStock'])
+        && products.name.size() <= 30
+        && products.price.size() == products.name.size()
+        && products.description.size() == products.name.size()
+        && products.inStock.size() == products.name.size()
+        && textList(products.name, 60)
+        && textList(products.price, 30)
+        && textList(products.description, 200)
+        && products.inStock.hasOnly([true, false]);
+    }
+
+    function validFaqs(faqs) {
+      return hasKeys(faqs, ['question', 'answer'])
+        && faqs.question.size() <= 30
+        && faqs.answer.size() == faqs.question.size()
+        && textList(faqs.question, 500)
+        && textList(faqs.answer, 400);
+    }
+
+    function validProfile(store) {
+      return text(store.name, 60)
+        && text(store.description, 300)
+        && text(store.hours, 200)
+        && hasKeys(store.contact, ['phone', 'email', 'address'])
+        && text(store.contact.phone, 30)
+        && text(store.contact.email, 100)
+        && text(store.contact.address, 200)
+        && validProducts(store.products)
+        && validFaqs(store.faqs)
+        && hasKeys(store.policies, ['shipping', 'returns', 'other'])
+        && text(store.policies.shipping, 600)
+        && text(store.policies.returns, 600)
+        && text(store.policies.other, 600)
+        && store.accentColor is string
+        && store.accentColor.matches('#[0-9a-fA-F]{6}')
+        && text(store.greeting, 150);
+    }
+
+    function validStore(store) {
+      return hasKeys(store, [
+          'ownerUid', 'name', 'description', 'hours', 'contact', 'products', 'faqs', 'policies',
+          'accentColor', 'greeting', 'monthlyCloudBudget', 'createdAt', 'updatedAt'
+        ])
+        && store.monthlyCloudBudget is int
+        && store.monthlyCloudBudget >= 0
+        && store.monthlyCloudBudget <= 100000
+        && validProfile(store);
+    }
+
+    // What the editor needs before it saves: a name and at least one contact method.
+    function completeProfile(store) {
+      return hasText(store.name)
+        && hasText(store.contact.phone + store.contact.email + store.contact.address);
+    }
+
+    // A new store has no name or contact method yet, so its budget must be
+    // savable while the profile is still incomplete.
+    function profileUntouched() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['monthlyCloudBudget', 'updatedAt']);
+    }
+
+    match /stores/{storeId} {
+      // A store's info is public: the widget on any shop's page reads it by ID.
+      allow get: if true;
+      // Looking stores up is for an owner finding their own.
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+
+      // A store starts with an empty profile, so creating one asks for the
+      // right shape but not yet for a name or a contact method.
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && validStore(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && validStore(request.resource.data)
+        && (profileUntouched() || completeProfile(request.resource.data));
+
+      // ---- Cloud answers used this month ----------------------------------
+
+      function thisMonth() {
+        return string(request.time.year()) + '-' + (request.time.month() < 10 ? '0' : '') + string(request.time.month());
+      }
+
+      // The count may only become `count`, in this UTC month's document, while it stays within the store's budget.
+      function countsTo(monthId, count) {
+        return monthId == thisMonth()
+          && hasKeys(request.resource.data, ['cloudAnswers'])
+          && request.resource.data.cloudAnswers is int
+          && request.resource.data.cloudAnswers == count
+          && count <= get(storePath(storeId)).data.monthlyCloudBudget;
+      }
+
+      match /usage/{monthId} {
+        allow get: if true;
+        allow create: if countsTo(monthId, 1);
+        allow update: if countsTo(monthId, resource.data.cloudAnswers + 1);
+      }
+
+      // ---- Question log ---------------------------------------------------
+      // Exactly these eight fields: nothing that could identify a visitor has
+      // anywhere to go. The time comes from the visitor's own clock, so it is
+      // held to a day either side of the server's.
+
+      function validQuestion(entry) {
+        return hasKeys(entry, ['question', 'topic', 'products', 'missingProduct', 'answered', 'engine', 'createdAt', 'expireAt'])
+          && text(entry.question, 500)
+          && entry.question.size() > 0
+          && entry.topic in ['hours', 'shipping', 'returns', 'product', 'pricing', 'policy', 'contact', 'other']
+          && entry.products.size() <= 30
+          && textList(entry.products, 60)
+          && (entry.missingProduct == null || (text(entry.missingProduct, 60) && entry.missingProduct.size() > 0))
+          && entry.answered is bool
+          && entry.engine in ['device', 'cloud', 'basic']
+          && entry.createdAt is timestamp
+          && entry.createdAt > request.time - duration.value(1, 'd')
+          && entry.createdAt < request.time + duration.value(1, 'd')
+          && entry.expireAt == entry.createdAt + duration.value(90, 'd');
+      }
+
+      match /questions/{questionId} {
+        allow create: if exists(storePath(storeId)) && validQuestion(request.resource.data);
+        allow read, delete: if ownsStore(storeId);
+      }
     }
   }
 }
