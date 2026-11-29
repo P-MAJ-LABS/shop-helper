@@ -56,8 +56,10 @@ answered }`, where `engine` is `device | cloud | basic`.
   back to basic mode on any failure (done-list 9).
 - **Output format**: the prompt asks for one JSON object
   `{"answer": string, "topic": <enum>, "products": string[], "missingProduct": string|null,
-  "answered": boolean}`. The parser takes the first balanced JSON object; on any parse
-  failure the raw text is the answer and tags come from the deterministic fallback in
+  "answered": boolean}`. The parser takes the first balanced JSON object that parses
+  and has a non-empty `answer`, skipping braces in prose before it (owner, 2026-11-29:
+  a visitor must never be shown the raw JSON reply); when no such object exists the raw
+  text is the answer and tags come from the deterministic fallback in
   `src/shared/` (catalog-name matching, topic keywords, `answered` = true). `products`
   are filtered to real catalog names.
 - **Twin** (`src/ai/twin.ts`, see `twins/firebase-ai.md`): used when `VITE_AI_TWIN=true`.

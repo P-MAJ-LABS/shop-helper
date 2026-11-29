@@ -51,6 +51,27 @@ describe('parseAnswer on a reply in the asked-for format', () => {
     const raw = `{ ${reply({ answer: 'Balanced.' })}`;
     expect(parseAnswer(raw, 'price?', catalog).text).toBe('Balanced.');
   });
+
+  // Braces in prose before the object balance too. Taking the first pair as
+  // the object failed to parse, and the visitor was shown the raw reply.
+  it('skips braces in prose before the object', () => {
+    const raw = `Note: use {curly} braces. ${reply({ products: ['Whey Protein Vanilla'] })}`;
+    expect(parseAnswer(raw, 'How much is the whey protein?', catalog)).toEqual({
+      text: 'It is $39.99.',
+      tags: { topic: 'pricing', products: ['Whey Protein Vanilla'], missingProduct: null },
+      answered: true,
+    });
+  });
+
+  it('skips a JSON object before the reply that has no answer in it', () => {
+    const raw = `Context: {"store":"demo"} then ${reply({ answer: 'The reply.' })}`;
+    expect(parseAnswer(raw, 'price?', catalog).text).toBe('The reply.');
+  });
+
+  it('skips prose braces that hold a quote before the object', () => {
+    const raw = `He said {"hi} and left. ${reply({ answer: 'After the quote.' })}`;
+    expect(parseAnswer(raw, 'price?', catalog).text).toBe('After the quote.');
+  });
 });
 
 describe('parseAnswer keeps the tags honest', () => {
@@ -100,7 +121,7 @@ describe('parseAnswer falls back to the raw text', () => {
     ['an object without an answer', '{"topic": "pricing", "answered": true}'],
     ['an object with an empty answer', '{"answer": "  ", "topic": "pricing"}'],
     ['an object whose answer is not text', '{"answer": 39.99}'],
-    ['a first object that is not JSON, even with a good one after it', `{oops} ${reply({})}`],
+    ['braces in prose with no reply object after them', 'Use code {SAVE5} at checkout.'],
   ])('for %s', (_case, raw) => {
     expect(parseAnswer(raw, question, catalog)).toEqual({ text: raw, tags: worked, answered: true });
   });

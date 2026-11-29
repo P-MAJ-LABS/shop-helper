@@ -28,19 +28,16 @@ function closingBrace(text: string, start: number): number {
   return -1;
 }
 
-/** The first `{ … }` whose braces balance, wherever it sits in the text (after a preamble, inside a code fence). */
-function firstBalancedObject(text: string): string | null {
+/** Every `{ … }` whose braces balance, in the order they open (after a preamble, inside a code fence). */
+function* balancedObjects(text: string): Generator<string> {
   for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
     const end = closingBrace(text, start);
-    if (end !== -1) return text.slice(start, end + 1);
+    if (end !== -1) yield text.slice(start, end + 1);
   }
-  return null;
 }
 
-/** The reply's JSON object when it has one with an answer in it, else null. */
-function replyObject(raw: string): (Record<string, unknown> & { answer: string }) | null {
-  const candidate = firstBalancedObject(raw);
-  if (candidate === null) return null;
+/** `candidate` read as a reply: a JSON object with a non-empty answer, else null. */
+function asReply(candidate: string): (Record<string, unknown> & { answer: string }) | null {
   let value: unknown;
   try {
     value = JSON.parse(candidate);
@@ -50,6 +47,20 @@ function replyObject(raw: string): (Record<string, unknown> & { answer: string }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const reply = value as Record<string, unknown>;
   return typeof reply.answer === 'string' && reply.answer.trim() !== '' ? { ...reply, answer: reply.answer } : null;
+}
+
+/**
+ * The reply's JSON object: the first balanced `{ … }` that is one, else null.
+ * Not simply the first balanced pair: prose before the object can hold braces
+ * of its own ("use {curly} braces"), and taking those as the object showed the
+ * visitor the whole raw reply, JSON and all.
+ */
+function replyObject(raw: string): (Record<string, unknown> & { answer: string }) | null {
+  for (const candidate of balancedObjects(raw)) {
+    const reply = asReply(candidate);
+    if (reply !== null) return reply;
+  }
+  return null;
 }
 
 /** The catalog's own spelling of each name the model gave; anything that is not a catalog product is dropped. */
@@ -73,9 +84,9 @@ function missingProductOf(given: unknown, catalog: readonly Product[]): string |
 }
 
 /**
- * Reads a model's reply. It takes the first balanced JSON object in the text.
- * When there is none, it is not valid JSON, or it has no answer in it, the
- * whole reply is the answer and the tags are worked out from the question
+ * Reads a model's reply. It takes the first balanced `{ … }` in the text that
+ * parses as a JSON object with an answer in it, skipping braces in prose before
+ * it. When there is none, the whole reply is the answer and the tags are worked out from the question
  * (`fallbackTags`), with `answered` true. In a reply that does parse, a tag of
  * the wrong shape is replaced by the worked-out one, `products` keeps catalog
  * names only, and `missingProduct` is never a catalog product.
