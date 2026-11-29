@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { signInWithGoogle, startDashboardFirebase, type DashboardFirebase } from '../firebase/dashboard';
+import { startDashboardFirebase, type DashboardFirebase } from '../firebase/dashboard';
+import { firebaseServices } from './auth/firebaseServices';
 import type { RawEnv } from '../firebase/env';
 import { App } from './App';
 import { StartupError } from './StartupError';
@@ -22,7 +23,7 @@ export function mountDashboard(container: HTMLElement, rawEnv: RawEnv = import.m
   }
   root.render(
     <StrictMode>
-      <App emulatorMode={firebase.config.useEmulators} onSignIn={() => signInWithGoogle(firebase)} />
+      <App services={firebaseServices(firebase)} />
     </StrictMode>,
   );
 }

@@ -1,41 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Landing, signInFailure } from './auth/Landing';
+import type { DashboardServices, Owner } from './auth/services';
+import { Shell } from './shell/Shell';
 
 interface AppProps {
-  emulatorMode: boolean;
-  onSignIn: () => Promise<void>;
+  services: DashboardServices;
 }
 
-/** The landing card an owner sees before signing in. */
-export function App({ emulatorMode, onSignIn }: AppProps) {
-  const [signInError, setSignInError] = useState<string | null>(null);
+/** undefined while Firebase has not said yet whether someone is signed in. */
+type OwnerState = Owner | null | undefined;
 
-  async function signIn() {
-    setSignInError(null);
-    try {
-      await onSignIn();
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      setSignInError(`Sign-in didn't work. Please try again. (${reason})`);
-    }
-  }
+/** The sign-in gate: the landing card for a visitor, the dashboard for a signed-in owner. */
+export function App({ services }: AppProps) {
+  const [owner, setOwner] = useState<OwnerState>(undefined);
+  const [redirectError, setRedirectError] = useState<string | null>(null);
+
+  useEffect(() => services.watchOwner(setOwner), [services]);
+
+  useEffect(() => {
+    let live = true;
+    services.finishSignIn().catch((error: unknown) => {
+      if (live) setRedirectError(signInFailure(error));
+    });
+    return () => {
+      live = false;
+    };
+  }, [services]);
 
   return (
     <div className="page">
-      <main className="landing">
-        <section className="card landing-card">
-          <h1 className="logo">Shop Helper</h1>
-          <p className="lede">Free AI helper for your shop's website, running on your visitors' devices</p>
-          <button type="button" className="button button-primary" onClick={signIn}>
-            Sign in with Google
-          </button>
-          {signInError && (
-            <p className="form-error" role="alert">
-              {signInError}
-            </p>
-          )}
-        </section>
-      </main>
-      {emulatorMode && <footer className="footer">Local emulator mode</footer>}
+      {owner === undefined && (
+        <main className="landing">
+          <p className="muted" role="status">
+            Loading…
+          </p>
+        </main>
+      )}
+      {owner === null && <Landing onSignIn={() => services.signIn()} error={redirectError} />}
+      {owner && <Shell key={owner.uid} owner={owner} services={services} />}
+      {services.emulatorMode && <footer className="footer">Local emulator mode</footer>}
     </div>
   );
 }
