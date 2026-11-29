@@ -159,3 +159,25 @@ Recorded during the build (spec/build-state.md): when the Embed live preview can
 Owner items unchanged: Firebase Hosting deploy for the judges' link, the demo video, making the repo public. The default accent was decided by the build (#2E8B57 with near-black text); the owner can change it at the walkthrough.
 
 Follow-ups: the twin's word-overlap limit (chunk 4); chunk 3 never had a skeptic review (rate limit), so recheck at the finish gates; stopping dev:all on Windows can leave emulators on port 5173; a Firestore emulator from another project (PID 9580) holds port 8080.
+
+
+## Build run, 2026-11-29 13:32 UTC (written by the build lead)
+
+Run finished 2026-11-29 ~7:30 AM. All 10 plan chunks landed, plus two finish fixes: 1011 (Insights "Couldn't answer" rows as single links; scenario 09 passed) and 1012 (hostile findings: one store per owner through owners/{uid}, catalog-only products, server-time createdAt, per-minute caps of 10 cloud answers and 20 logged questions per store).
+
+Not started (the finish checks' time ran out). These are real defects to fix before submission:
+- [critical, unlucky] Opening the dashboard while offline can create a second empty store. loadOwnerStore answers null from the empty offline cache, so openOwnerStore queues a createStore (src/dashboard/auth/openStore.ts:15-17, src/data/owner.ts:35,43).
+- [high, auditor] In basic mode, `answered` means "some FAQ shared a word", not "store info covered it" (src/shared/faqMatch.ts:52), so Couldn't answer misses real gaps.
+- [high, quality] A model reply of valid JSON with an empty "answer" shows the raw JSON to the visitor, labelled On this device and logged answered:true (src/shared/parseAnswer.ts:49/97).
+
+Low findings left as follow-ups: ownerUid is publicly readable on the store doc; the widget bundle carries the emulator config and twin branch (not reachable in a production build); Couldn't answer shows up to 20 groups, not the latest 20 questions; size caps run in `npm run check`, not `npm run build`; limits are duplicated across files; the panel queue has no try/finally; sign-out swallows failures; deleteAllQuestions can partly commit; withinTime() is duplicated; white on the #2E8B57 dashboard buttons is 4.25:1; the engine pill is a small tap target; the Budget meter classes have no styles; some colours are typed in rather than using tokens.
+
+Unverified: chunk 3 never had a skeptic review (rate limit).
+
+Owner must do or decide:
+- In the real Firebase project: deploy the rules, enforce App Check for Firestore and AI Logic, set AI Logic per-user limits and a billing alert, then confirm an unattested script can't write usage or question docs.
+- Confirm the per-store limits of 10 cloud answers and 20 logged questions a minute.
+- Deploy to Firebase Hosting for the judges' link, record the demo video, and make the repo public.
+- Walk through the finished app.
+
+Spec docs to update: architecture.md (Auth: rules now enforce one store per owner) and the question createdAt rule (now server time).
