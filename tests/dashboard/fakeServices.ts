@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { DashboardServices, Owner } from '../../src/dashboard/auth/services';
+import type { LoggedQuestion } from '../../src/data/questionEntry';
 import type { Store } from '../../src/data/storeDocument';
 import { emptyStoreProfile } from '../../src/shared/storeSchema';
 import type { StoreProfile } from '../../src/shared/types';
@@ -11,15 +12,19 @@ import type { StoreProfile } from '../../src/shared/types';
  */
 export interface FakeServices extends DashboardServices {
   stores: Map<string, Store>;
+  /** Each store's logged questions, by store ID, as the log holds them. */
+  questions: Map<string, LoggedQuestion[]>;
   /** Signs the owner in or out, as the Auth state listener would report it. */
   setOwner(owner: Owner | null): void;
   saveProfile: ReturnType<typeof vi.fn<(storeId: string, profile: StoreProfile) => Promise<void>>>;
+  deleteAllQuestions: ReturnType<typeof vi.fn<(storeId: string) => Promise<void>>>;
 }
 
 export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: string | null } = {}): FakeServices {
   const listeners = new Set<(owner: Owner | null) => void>();
   let owner: Owner | null = options.signedInAs ? { uid: options.signedInAs } : null;
   const stores = new Map<string, Store>();
+  const questions = new Map<string, LoggedQuestion[]>();
   const setOwner = (next: Owner | null) => {
     owner = next;
     for (const listener of listeners) listener(owner);
@@ -28,6 +33,7 @@ export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: str
   return {
     emulatorMode: options.emulatorMode ?? false,
     stores,
+    questions,
     setOwner,
     watchOwner(listener) {
       listeners.add(listener);
@@ -50,6 +56,12 @@ export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: str
       const store = stores.get(storeId);
       if (!store) throw new Error(`no store ${storeId}`);
       stores.set(storeId, { ...store, profile: structuredClone(profile) });
+    }),
+    listQuestions: vi.fn(async (storeId: string) =>
+      [...(questions.get(storeId) ?? [])].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    ),
+    deleteAllQuestions: vi.fn(async (storeId: string) => {
+      questions.delete(storeId);
     }),
   };
 }

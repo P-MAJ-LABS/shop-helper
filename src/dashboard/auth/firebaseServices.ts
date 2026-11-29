@@ -1,6 +1,6 @@
 import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
 import { loadRemoteSettings } from '../../config/remoteSettings';
-import { saveStoreProfile } from '../../data/owner';
+import { deleteAllQuestions, listQuestions, saveStoreProfile } from '../../data/owner';
 import type { Store } from '../../data/storeDocument';
 import { signInWithGoogle, type DashboardFirebase } from '../../firebase/dashboard';
 import { firebasePreview } from '../embed/previewFirebase';
@@ -47,5 +47,7 @@ export function firebaseServices(firebase: DashboardFirebase): DashboardServices
     saveProfile: (storeId, profile) => saveStoreProfile(db, storeId, profile),
     widgetOrigin: resolveWidgetOrigin(config.widgetOrigin, globalThis.location?.origin ?? ''),
     mountPreview: firebasePreview(firebase),
+    listQuestions: (storeId, now) => listQuestions(db, storeId, now),
+    deleteAllQuestions: (storeId) => deleteAllQuestions(db, storeId),
   };
 }

@@ -1,3 +1,4 @@
+import type { LoggedQuestion } from '../../data/questionEntry';
 import type { Store } from '../../data/storeDocument';
 import type { StoreProfile } from '../../shared/types';
 
@@ -34,6 +35,10 @@ export interface DashboardServices {
    * gives the function that takes it away.
    */
   mountPreview(container: HTMLElement, storeId: string, search: string): () => void;
+  /** The store's logged questions of the last 90 days before `now`, newest first (Insights). */
+  listQuestions(storeId: string, now: Date): Promise<LoggedQuestion[]>;
+  /** Removes every logged question of the store. The owner has confirmed. */
+  deleteAllQuestions(storeId: string): Promise<void>;
 }
 
 /** An error as words for the owner. */

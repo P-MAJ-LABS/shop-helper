@@ -97,7 +97,7 @@ function CurrentPage({ route, store, services, onProfileSaved }: CurrentPageProp
     case 'embed':
       return <EmbedPage store={store} services={services} />;
     case 'insights':
-      return <InsightsPage store={store} />;
+      return <InsightsPage store={store} services={services} />;
     case 'budget':
       return <BudgetPage store={store} />;
   }
