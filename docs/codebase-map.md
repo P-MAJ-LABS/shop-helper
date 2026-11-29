@@ -5,19 +5,19 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 7 modules · 3 with no importer · 45 non-test source files · 0 loose files at the source root · 0 oversized · 1 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 7 modules · 2 with no importer · 35 non-test source files · 0 loose files at the source root · 0 oversized · 1 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
 | Module | Importers | Files | Size | Oversized |
 |---|--:|--:|:--:|--:|
-| `src/shared/` | 13 | 10 | M |  |
-| `src/data/` | 10 | 4 | S |  |
-| `src/firebase/` | 5 | 5 | S |  |
+| `src/shared/` | 9 | 10 | M |  |
+| `src/firebase/` | 4 | 5 | S |  |
 | `src/config/` | 3 | 1 | S |  |
-| `src/ai/` | 0 | 5 | M |  |
-| `src/dashboard/` | 0 | 17 | M |  |
-| `src/widget/` | 0 | 3 | S |  |
+| `src/data/` | 3 | 4 | S |  |
+| `src/ai/` | 1 | 5 | M |  |
+| `src/dashboard/` | 0 | 4 | S |  |
+| `src/widget/` | 0 | 6 | M |  |
 
 ## Module dependencies
 
@@ -26,12 +26,12 @@ Which modules each module imports from. A new entry here is a new coupling — r
 | Module | Depends on |
 |---|---|
 | `src/shared/` | — |
-| `src/data/` | `src/shared/` |
 | `src/firebase/` | — |
 | `src/config/` | `src/firebase/` |
+| `src/data/` | `src/shared/` |
 | `src/ai/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
-| `src/dashboard/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
-| `src/widget/` | `src/firebase/` |
+| `src/dashboard/` | `src/firebase/` |
+| `src/widget/` | `src/ai/`, `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
 
 ## Module cycles
 
@@ -41,7 +41,6 @@ None.
 
 ## No live importer
 
-- `src/ai/` — dead, or reached at runtime (then pass `--entry src/ai`)
 - `src/dashboard/` — dead, or reached at runtime (then pass `--entry src/dashboard`)
 - `src/widget/` — dead, or reached at runtime (then pass `--entry src/widget`)
 
@@ -55,7 +54,7 @@ None.
 
 In the warning band (a file over 320 code lines, a function over 60), largest first. Before adding to one, find the job that grew and move it to a module named after that job; comments are free, so never cut them to fit.
 
-- `src/dashboard/store/StoreEditor.tsx#StoreEditor` — 80+ own code lines (cap 100)
+- `src/widget/styles.ts#widgetStyles` — 90+ own code lines (cap 100)
 
 ## Declared in more than one root
 
