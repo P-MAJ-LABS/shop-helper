@@ -2,7 +2,9 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
@@ -34,11 +36,13 @@ const DELETES_PER_BATCH = 20;
 /**
  * The owner's store, or null before their first sign-in has created one. It
  * is the one `owners/{uid}` names, which the rules let be written only once.
+ * Read from the server only: offline, the cache answers "no store", and that
+ * null would queue a second, empty store to sync later. Offline it throws.
  */
 export async function loadOwnerStore(db: Firestore, ownerUid: string): Promise<Store | null> {
-  const record = await getDoc(doc(db, 'owners', ownerUid));
+  const record = await getDocFromServer(doc(db, 'owners', ownerUid));
   if (!record.exists()) return claimEarlierStore(db, ownerUid);
-  const snapshot = await getDoc(doc(db, 'stores', record.data().storeId as string));
+  const snapshot = await getDocFromServer(doc(db, 'stores', record.data().storeId as string));
   return snapshot.exists() ? fromStoredStore(snapshot.id, snapshot.data() as StoredStore) : null;
 }
 
@@ -48,7 +52,7 @@ export async function loadOwnerStore(db: Firestore, ownerUid: string): Promise<S
  * editing longest), so they open the same store on every sign-in after.
  */
 async function claimEarlierStore(db: Firestore, ownerUid: string): Promise<Store | null> {
-  const { docs } = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', ownerUid)));
+  const { docs } = await getDocsFromServer(query(collection(db, 'stores'), where('ownerUid', '==', ownerUid)));
   if (docs.length === 0) return null;
   const createdMs = (data: DocumentData) => (data.createdAt as Timestamp | null)?.toMillis() ?? 0;
   const [oldest] = [...docs].sort((a, b) => createdMs(a.data()) - createdMs(b.data()) || a.id.localeCompare(b.id));

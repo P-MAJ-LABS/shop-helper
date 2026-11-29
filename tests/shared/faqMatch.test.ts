@@ -77,6 +77,30 @@ describe('basicAnswer', () => {
     expect(NOT_FOUND_TEXT).toBe("I couldn't find that in this shop's info.");
   });
 
+  // `answered` feeds Insights' "Couldn't answer". One shared word ("free" in
+  // "free trial") marked the question answered, so the gap never showed.
+  it.each([
+    'Do you have a free trial?',
+    'Do you offer free samples?',
+    'Is shipping to Canada possible?',
+    'Do you have a points program for kids?',
+  ])('shows the closest entry but logs %j as not answered', (question) => {
+    const result = basicAnswer(store, question);
+    expect(result.text.startsWith(NOT_FOUND_TEXT)).toBe(false);
+    expect(result.answered).toBe(false);
+  });
+
+  it.each(['Do you offer free shipping?', 'do you offer FREE shipping??', 'What is your return policy?', 'can i get refunds', 'is there a loyalty program'])(
+    'logs %j as answered when one entry holds every word of it',
+    (question) => {
+      expect(basicAnswer(store, question).answered).toBe(true);
+    },
+  );
+
+  it('logs a question with no meaningful words as not answered', () => {
+    expect(basicAnswer(store, 'do you have any?').answered).toBe(false);
+  });
+
   it('shows up to 3 entries', () => {
     const many = demoStoreProfile();
     many.faqs = ['one', 'two', 'three', 'four'].map((word) => ({ question: `Shipping ${word}?`, answer: `Answer ${word}.` }));

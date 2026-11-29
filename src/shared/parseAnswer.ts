@@ -36,16 +36,21 @@ function* balancedObjects(text: string): Generator<string> {
   }
 }
 
-/** `candidate` read as a reply: a JSON object with a non-empty answer, else null. */
-function asReply(candidate: string): (Record<string, unknown> & { answer: string }) | null {
+/** `candidate` parsed as a JSON object, else null. */
+function asObject(candidate: string): Record<string, unknown> | null {
   let value: unknown;
   try {
     value = JSON.parse(candidate);
   } catch {
     return null;
   }
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const reply = value as Record<string, unknown>;
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+/** `candidate` read as a reply: a JSON object with a non-empty answer, else null. */
+function asReply(candidate: string): (Record<string, unknown> & { answer: string }) | null {
+  const reply = asObject(candidate);
+  if (reply === null) return null;
   return typeof reply.answer === 'string' && reply.answer.trim() !== '' ? { ...reply, answer: reply.answer } : null;
 }
 
@@ -61,6 +66,12 @@ function replyObject(raw: string): (Record<string, unknown> & { answer: string }
     if (reply !== null) return reply;
   }
   return null;
+}
+
+/** Does the reply hold a JSON object at all: showing it would show the visitor raw JSON. */
+function holdsJsonObject(raw: string): boolean {
+  for (const candidate of balancedObjects(raw)) if (asObject(candidate) !== null) return true;
+  return false;
 }
 
 /** The catalog's own spelling of each name the model gave; anything that is not a catalog product is dropped. */
@@ -86,7 +97,10 @@ function missingProductOf(given: unknown, catalog: readonly Product[]): string |
 /**
  * Reads a model's reply. It takes the first balanced `{ … }` in the text that
  * parses as a JSON object with an answer in it, skipping braces in prose before
- * it. When there is none, the whole reply is the answer and the tags are worked out from the question
+ * it. When the reply holds JSON objects but none has an answer (an empty or
+ * missing `answer`), the text is empty, so the caller falls back to basic mode
+ * rather than show the visitor raw JSON. When it holds no JSON object, the
+ * whole reply is the answer and the tags are worked out from the question
  * (`fallbackTags`), with `answered` true. In a reply that does parse, a tag of
  * the wrong shape is replaced by the worked-out one, `products` keeps catalog
  * names only, and `missingProduct` is never a catalog product.
@@ -94,7 +108,10 @@ function missingProductOf(given: unknown, catalog: readonly Product[]): string |
 export function parseAnswer(raw: string, question: string, catalog: readonly Product[]): ParsedAnswer {
   const worked = fallbackTags(question, catalog);
   const reply = replyObject(raw);
-  if (reply === null) return { text: raw.trim(), tags: worked, answered: true };
+  if (reply === null) {
+    if (holdsJsonObject(raw)) return { text: '', tags: worked, answered: false };
+    return { text: raw.trim(), tags: worked, answered: true };
+  }
 
   const topic = TOPICS.find((known) => known === reply.topic);
   return {

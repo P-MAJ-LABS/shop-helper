@@ -38,13 +38,27 @@ function contactAndHours(store: StoreProfile): string[] {
 }
 
 /**
+ * Did one FAQ entry cover the question: every meaningful word of the question
+ * appears in that entry. A single shared word is not enough ("free trial"
+ * shares only "free" with the free-shipping entry), or the log would mark it
+ * answered and Insights would never list it as a gap.
+ */
+function coveredBy(question: string, faq: Faq): boolean {
+  const asked = keywordsOf(question);
+  const entryWords = new Set(keywordsOf(`${faq.question} ${faq.answer}`));
+  return asked.length > 0 && asked.every((word) => entryWords.has(word));
+}
+
+/**
  * The no-AI answer: the closest FAQ entries, or a plain "couldn't find that",
  * always ending with the store's contact details and hours. `answered` says
- * whether any FAQ entry matched.
+ * whether the store info covered the question: the best entry holds every
+ * meaningful word of it. Entries that only partly match are still shown.
  */
 export function basicAnswer(store: StoreProfile, question: string): { text: string; answered: boolean } {
   const matches = matchFaqs(question, store.faqs);
   const found = matches.map((faq) => `${faq.question.trim()}\n${faq.answer.trim()}`);
   const parts = [...(found.length > 0 ? found : [NOT_FOUND_TEXT]), contactAndHours(store).join('\n')];
-  return { text: parts.filter((part) => part !== '').join('\n\n'), answered: matches.length > 0 };
+  const answered = matches.length > 0 && coveredBy(question, matches[0]);
+  return { text: parts.filter((part) => part !== '').join('\n\n'), answered };
 }

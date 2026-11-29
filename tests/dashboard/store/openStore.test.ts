@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, disableNetwork, enableNetwork, getDocs, query, where } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { openOwnerStore } from '../../../src/dashboard/auth/openStore';
+import { loadOwnerStore } from '../../../src/data/owner';
 import { emptyStoreProfile } from '../../../src/shared/storeSchema';
 import { ownerDb, seed, startRulesEnvironment, storeDocument } from '../../emulator';
 
@@ -43,6 +44,45 @@ describe('opening the owner\'s store on sign-in', () => {
     expect(owned.docs.map((snapshot) => snapshot.id)).toEqual([opened[0].id]);
     // Every later sign-in, from any tab, opens that same store.
     for (const db of tabs) expect((await openOwnerStore(db, uid, async () => 300)).id).toBe(opened[0].id);
+  });
+
+  // Offline, the cache answered "no store" and a second, empty store was
+  // queued to sync when the connection came back.
+  it.each(['a first sign-in', 'an owner who already has a store'])('fails, creating nothing, when opened offline for %s', async (who) => {
+    const uid = `owner-${randomUUID()}`;
+    const db = ownerDb(env, uid);
+    const existing = who === 'a first sign-in' ? null : await openOwnerStore(db, uid, async () => 300);
+    const offline = ownerDb(env, uid);
+    await disableNetwork(offline);
+    const defaultBudget = vi.fn(async () => 300);
+
+    await expect(openOwnerStore(offline, uid, defaultBudget)).rejects.toThrow();
+    expect(defaultBudget).not.toHaveBeenCalled();
+
+    await enableNetwork(offline);
+    const owned = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', uid)));
+    expect(owned.docs.map((snapshot) => snapshot.id)).toEqual(existing ? [existing.id] : []);
+  });
+
+  // The tab already looked once and its cache remembers "no store"; offline,
+  // that cached answer led to a second store being queued.
+  it('creates nothing when a tab that already found no store goes offline', async () => {
+    const uid = `owner-${randomUUID()}`;
+    const db = ownerDb(env, uid);
+    expect(await loadOwnerStore(db, uid)).toBeNull();
+    await disableNetwork(db);
+    const defaultBudget = vi.fn(async () => 300);
+
+    const outcome = await Promise.race([
+      openOwnerStore(db, uid, defaultBudget).then(() => 'opened', () => 'refused'),
+      new Promise((resolve) => setTimeout(() => resolve('stuck creating'), 3000)),
+    ]);
+    expect(outcome).toBe('refused');
+    expect(defaultBudget).not.toHaveBeenCalled();
+
+    await enableNetwork(db);
+    const owned = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', uid)));
+    expect(owned.size).toBe(0);
   });
 
   it('opens the oldest of the stores an owner had before one store per owner was enforced, every time', async () => {

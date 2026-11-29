@@ -118,12 +118,24 @@ describe('parseAnswer falls back to the raw text', () => {
     ['plain text', 'The whey protein is $39.99.'],
     ['a brace that never closes', '{"answer": "The whey protein is $39.99."'],
     ['an object that is not JSON', '{answer: The whey protein is $39.99.}'],
-    ['an object without an answer', '{"topic": "pricing", "answered": true}'],
-    ['an object with an empty answer', '{"answer": "  ", "topic": "pricing"}'],
-    ['an object whose answer is not text', '{"answer": 39.99}'],
     ['braces in prose with no reply object after them', 'Use code {SAVE5} at checkout.'],
   ])('for %s', (_case, raw) => {
     expect(parseAnswer(raw, question, catalog)).toEqual({ text: raw, tags: worked, answered: true });
+  });
+
+  // Shown as it was, a JSON reply with no answer put raw JSON in front of the
+  // visitor, labelled with the engine and logged as answered. An empty text
+  // makes the router fall back to basic mode instead.
+  it.each([
+    ['an object without an answer', '{"topic": "pricing", "answered": true}'],
+    ['an object with an empty answer', '{"answer": "", "topic": "pricing", "answered": true}'],
+    ['an object with a blank answer', '{"answer": "  \\n ", "topic": "pricing"}'],
+    ['an object whose answer is not text', '{"answer": 39.99}'],
+    ['an object whose answer is null', '{"answer": null, "answered": true}'],
+    ['an answerless object inside a code fence', 'Here you go:\n```json\n{"answer": "", "topic": "other"}\n```'],
+    ['an answerless object after prose braces', 'Use {curly} braces. {"answer": ""}'],
+  ])('gives no text, so basic mode answers, for %s', (_case, raw) => {
+    expect(parseAnswer(raw, question, catalog)).toEqual({ text: '', tags: worked, answered: false });
   });
 
   it('uses the tags worked out from the question: catalog names, topic keywords, no missing product', () => {
