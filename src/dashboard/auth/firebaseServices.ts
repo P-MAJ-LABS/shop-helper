@@ -3,6 +3,8 @@ import { loadRemoteSettings } from '../../config/remoteSettings';
 import { saveStoreProfile } from '../../data/owner';
 import type { Store } from '../../data/storeDocument';
 import { signInWithGoogle, type DashboardFirebase } from '../../firebase/dashboard';
+import { firebasePreview } from '../embed/previewFirebase';
+import { resolveWidgetOrigin } from '../embed/snippet';
 import { openOwnerStore } from './openStore';
 import type { DashboardServices } from './services';
 
@@ -43,5 +45,7 @@ export function firebaseServices(firebase: DashboardFirebase): DashboardServices
       return pending;
     },
     saveProfile: (storeId, profile) => saveStoreProfile(db, storeId, profile),
+    widgetOrigin: resolveWidgetOrigin(config.widgetOrigin, globalThis.location?.origin ?? ''),
+    mountPreview: firebasePreview(firebase),
   };
 }

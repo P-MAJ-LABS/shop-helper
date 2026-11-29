@@ -5,7 +5,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 7 modules · 2 with no importer · 48 non-test source files · 0 loose files at the source root · 0 oversized · 2 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 7 modules · 1 with no importer · 50 non-test source files · 0 loose files at the source root · 0 oversized · 2 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
@@ -13,11 +13,11 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 |---|--:|--:|:--:|--:|
 | `src/shared/` | 15 | 10 | M |  |
 | `src/data/` | 11 | 4 | S |  |
-| `src/firebase/` | 5 | 5 | S |  |
+| `src/firebase/` | 6 | 5 | S |  |
 | `src/config/` | 4 | 1 | S |  |
 | `src/ai/` | 1 | 5 | M |  |
-| `src/dashboard/` | 0 | 17 | M |  |
-| `src/widget/` | 0 | 6 | M |  |
+| `src/widget/` | 1 | 6 | M |  |
+| `src/dashboard/` | 0 | 19 | M |  |
 
 ## Module dependencies
 
@@ -30,8 +30,8 @@ Which modules each module imports from. A new entry here is a new coupling — r
 | `src/firebase/` | — |
 | `src/config/` | `src/firebase/` |
 | `src/ai/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
-| `src/dashboard/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
 | `src/widget/` | `src/ai/`, `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
+| `src/dashboard/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/`, `src/widget/` |
 
 ## Module cycles
 
@@ -42,7 +42,6 @@ None.
 ## No live importer
 
 - `src/dashboard/` — dead, or reached at runtime (then pass `--entry src/dashboard`)
-- `src/widget/` — dead, or reached at runtime (then pass `--entry src/widget`)
 
 ## Oversized
 

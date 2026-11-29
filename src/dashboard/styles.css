@@ -295,6 +295,30 @@ body {
   color: var(--text);
 }
 
+.snippet {
+  width: 100%;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.preview-title {
+  margin-top: 32px;
+}
+
+/* The transform makes the frame the box the widget's fixed-position button and panel sit in. */
+.preview-frame {
+  position: relative;
+  transform: translateZ(0);
+  overflow: hidden;
+  height: 680px;
+  margin-top: 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  background: var(--background);
+}
+
 .issue-summary {
   margin: 16px 0;
   padding: 16px;

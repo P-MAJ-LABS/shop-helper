@@ -26,6 +26,14 @@ export interface DashboardServices {
   openStore(owner: Owner): Promise<Store>;
   /** Saves a profile that `validateStoreProfile` passed. */
   saveProfile(storeId: string, profile: StoreProfile): Promise<void>;
+  /** The URL the Embed snippet points at: `VITE_WIDGET_ORIGIN`, or the dashboard's own origin when unset. */
+  widgetOrigin: string;
+  /**
+   * Starts the real widget for the saved store inside `container` (the Embed
+   * page's live preview), with the dashboard URL's query for the AI twin;
+   * gives the function that takes it away.
+   */
+  mountPreview(container: HTMLElement, storeId: string, search: string): () => void;
 }
 
 /** An error as words for the owner. */

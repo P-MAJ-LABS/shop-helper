@@ -44,6 +44,8 @@ export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: str
       stores.set(created.id, created);
       return structuredClone(created);
     }),
+    widgetOrigin: 'https://widget.example.test',
+    mountPreview: vi.fn<(container: HTMLElement, storeId: string, search: string) => () => void>(() => () => {}),
     saveProfile: vi.fn(async (storeId: string, profile: StoreProfile) => {
       const store = stores.get(storeId);
       if (!store) throw new Error(`no store ${storeId}`);
