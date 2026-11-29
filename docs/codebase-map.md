@@ -5,7 +5,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 7 modules · 1 with no importer · 53 non-test source files · 0 loose files at the source root · 0 oversized · 2 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 7 modules · 1 with no importer · 54 non-test source files · 0 loose files at the source root · 0 oversized · 3 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
@@ -17,7 +17,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 | `src/config/` | 4 | 1 | S |  |
 | `src/ai/` | 1 | 5 | M |  |
 | `src/widget/` | 1 | 6 | M |  |
-| `src/dashboard/` | 0 | 22 | L |  |
+| `src/dashboard/` | 0 | 23 | L |  |
 
 ## Module dependencies
 
@@ -54,6 +54,7 @@ None.
 In the warning band (a file over 320 code lines, a function over 60), largest first. Before adding to one, find the job that grew and move it to a module named after that job; comments are free, so never cut them to fit.
 
 - `src/widget/styles.ts#widgetStyles` — 90+ own code lines (cap 100)
+- `src/dashboard/pages/BudgetPage.tsx#BudgetPage` — 80+ own code lines (cap 100)
 - `src/dashboard/store/StoreEditor.tsx#StoreEditor` — 80+ own code lines (cap 100)
 
 ## Declared in more than one root

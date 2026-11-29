@@ -1,6 +1,12 @@
 import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
 import { loadRemoteSettings } from '../../config/remoteSettings';
-import { deleteAllQuestions, listQuestions, saveStoreProfile } from '../../data/owner';
+import {
+  deleteAllQuestions,
+  listQuestions,
+  loadCloudAnswersUsed,
+  saveMonthlyBudget,
+  saveStoreProfile,
+} from '../../data/owner';
 import type { Store } from '../../data/storeDocument';
 import { signInWithGoogle, type DashboardFirebase } from '../../firebase/dashboard';
 import { firebasePreview } from '../embed/previewFirebase';
@@ -49,5 +55,7 @@ export function firebaseServices(firebase: DashboardFirebase): DashboardServices
     mountPreview: firebasePreview(firebase),
     listQuestions: (storeId, now) => listQuestions(db, storeId, now),
     deleteAllQuestions: (storeId) => deleteAllQuestions(db, storeId),
+    loadCloudAnswersUsed: (storeId) => loadCloudAnswersUsed(db, storeId, new Date()),
+    saveMonthlyBudget: (storeId, monthlyCloudBudget) => saveMonthlyBudget(db, storeId, monthlyCloudBudget),
   };
 }
