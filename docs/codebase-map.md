@@ -5,17 +5,17 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 6 modules · 4 with no importer · 27 non-test source files · 0 loose files at the source root · 0 oversized · 0 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 6 modules · 2 with no importer · 40 non-test source files · 0 loose files at the source root · 0 oversized · 1 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
 | Module | Importers | Files | Size | Oversized |
 |---|--:|--:|:--:|--:|
-| `src/shared/` | 4 | 10 | M |  |
-| `src/firebase/` | 3 | 5 | S |  |
-| `src/config/` | 0 | 1 | S |  |
-| `src/dashboard/` | 0 | 4 | S |  |
-| `src/data/` | 0 | 4 | S |  |
+| `src/shared/` | 10 | 10 | M |  |
+| `src/data/` | 8 | 4 | S |  |
+| `src/firebase/` | 4 | 5 | S |  |
+| `src/config/` | 1 | 1 | S |  |
+| `src/dashboard/` | 0 | 17 | M |  |
 | `src/widget/` | 0 | 3 | S |  |
 
 ## Module dependencies
@@ -25,10 +25,10 @@ Which modules each module imports from. A new entry here is a new coupling — r
 | Module | Depends on |
 |---|---|
 | `src/shared/` | — |
+| `src/data/` | `src/shared/` |
 | `src/firebase/` | — |
 | `src/config/` | `src/firebase/` |
-| `src/dashboard/` | `src/firebase/` |
-| `src/data/` | `src/shared/` |
+| `src/dashboard/` | `src/config/`, `src/data/`, `src/firebase/`, `src/shared/` |
 | `src/widget/` | `src/firebase/` |
 
 ## Module cycles
@@ -39,9 +39,7 @@ None.
 
 ## No live importer
 
-- `src/config/` — dead, or reached at runtime (then pass `--entry src/config`)
 - `src/dashboard/` — dead, or reached at runtime (then pass `--entry src/dashboard`)
-- `src/data/` — dead, or reached at runtime (then pass `--entry src/data`)
 - `src/widget/` — dead, or reached at runtime (then pass `--entry src/widget`)
 
 ## Oversized
@@ -54,7 +52,7 @@ None.
 
 In the warning band (a file over 320 code lines, a function over 60), largest first. Before adding to one, find the job that grew and move it to a module named after that job; comments are free, so never cut them to fit.
 
-None.
+- `src/dashboard/store/StoreEditor.tsx#StoreEditor` — 80+ own code lines (cap 100)
 
 ## Declared in more than one root
 
