@@ -1,0 +1,105 @@
+:root {
+  --background: #fbfaf7;
+  --surface: #ffffff;
+  --text: #1f2a24;
+  --muted: #5b675f;
+  --border: #e6e3dc;
+  --accent: #2e8b57;
+  --danger: #a4262c;
+  --radius-card: 12px;
+  --shadow: 0 1px 2px rgba(31, 42, 36, 0.06), 0 8px 24px rgba(31, 42, 36, 0.08);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+.landing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.landing-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 32px;
+  text-align: center;
+}
+
+.logo {
+  margin: 0 0 16px;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.lede {
+  margin: 0 0 32px;
+  font-size: 1.125rem;
+}
+
+.button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* White on the accent green reaches 3:1 but not 4.5:1, so the label is set at the large-text size. */
+.button-primary {
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.button-primary:hover {
+  filter: brightness(0.94);
+}
+
+.form-error,
+.startup-error {
+  margin: 16px 0 0;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  padding: 16px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

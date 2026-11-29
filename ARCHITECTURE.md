@@ -6,9 +6,27 @@ owns the meaning. Rules live in [AGENTS.md](AGENTS.md).
 
 ## Subsystem map
 
-Every module under the source root (src/ (the first code creates it)) has a row here, naming it as
+Every module under the source root (`src/`) has a row here, naming it as
 `src/<module>/`; the structure check fails until it does. Say what a
 module does NOT own when a neighbour is easy to confuse with it.
 
 | Capability | Owner (canonical code) | Notes |
 |---|---|---|
+| Firebase start-up: build settings, the app, App Check, emulator wiring | `src/firebase/` | `src/firebase/env.ts` is the only reader of the `VITE_` settings and throws when a non-emulator build lacks its App Check config. `src/firebase/dashboard.ts` (Auth + full Firestore) and `src/firebase/widget.ts` (lite Firestore) are the two entry points. Does not own Remote Config values or any Firestore reads and writes. |
+| Remote Config with typed defaults | `src/config/` | `src/config/remoteSettings.ts`: the four keys, their defaults, the 1 h fetch interval and the 3 s wait limit. Does not own the build's env settings (that is `src/firebase/`). |
+| Types and pure logic shared by the dashboard and the widget | `src/shared/` | `src/shared/types.ts`. No Firebase, no DOM. |
+| Owner dashboard (React) | `src/dashboard/` | Entry `src/dashboard/main.tsx`; `src/dashboard/mount.tsx` starts Firebase and puts a startup failure on the page. The only module that uses React. |
+| Embeddable chat widget | `src/widget/` | Entry `src/widget/entry.ts`, built as one IIFE file. `src/widget/start.ts` starts Firebase and shows a start-up failure on the host page in a shadow root (`src/widget/startupNotice.ts`). Plain TypeScript, no framework. |
+
+## Outside the source root
+
+| Path | Holds |
+|---|---|
+| `index.html`, `demo/index.html` | the dashboard page and the demo shop page (Vite multi-page inputs) |
+| `vite.config.ts`, `vite.widget.config.ts` | the pages build and the widget build; both run the build check |
+| `scripts/check-build-env.mjs` | the build check: a build with the AI twin switched on fails |
+| `scripts/with-emulators.mjs` | runs a command with the Auth and Firestore emulators up, on free ports |
+| `scripts/emulator-hosts.mjs` | fixes the emulator addresses into the code at build time |
+| `scripts/dev-all.mjs`, `scripts/seed-demo.mjs` | the one-command local run and the demo seed |
+| `firestore.rules` | the backend: every ownership, shape and budget rule |
+| `tests/` | Vitest tests, one folder per module they cover |

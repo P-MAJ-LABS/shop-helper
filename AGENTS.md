@@ -9,6 +9,10 @@ in prose disagrees with the map, the map wins.
 
 | Task | Command |
 |---|---|
+| Run everything locally (emulators, seed, dev server) | `npm run dev:all` |
+| Types, lint and the structure check | `npm run check` |
+| Tests (starts the emulators itself) | `npm test` |
+| Build the dashboard, the demo page and the widget | `npm run build` |
 | Structure check (runs before "done" is accepted) | `node scripts/check-structure.mjs` |
 | Regenerate the codebase map alone | `node scripts/codebase-map.mjs` |
 | Who depends on a module, hop by hop, and the tests to run | `node scripts/codebase-map.mjs --deps src/<module> --depth 2` |
@@ -17,7 +21,7 @@ in prose disagrees with the map, the map wins.
 
 | Path | Holds | Rules |
 |---|---|---|
-| src/ (the first code creates it) | the code, one capability per folder | a new folder is a module: give it a row in ARCHITECTURE.md before the check runs |
+| `src/` | the code, one capability per folder | a new folder is a module: give it a row in ARCHITECTURE.md before the check runs |
 | `scripts/` | the structure checks | copied in when the project was created; change the project, not the checks |
 | `docs/codebase-map.md` | generated facts | never hand-edit; the structure check regenerates it |
 | `docs/adr/` | decisions and why | add one when you pick between real alternatives |

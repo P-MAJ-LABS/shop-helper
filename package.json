@@ -1,0 +1,42 @@
+{
+  "name": "shop-helper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free AI chat helper for small-business websites, running on visitors' devices",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:all": "node scripts/with-emulators.mjs node scripts/dev-all.mjs",
+    "build": "vite build && vite build --config vite.widget.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "structure": "node scripts/check-structure.mjs",
+    "check": "npm run typecheck && npm run lint && npm run structure",
+    "test": "node scripts/with-emulators.mjs vitest run"
+  },
+  "dependencies": {
+    "firebase": "^13.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "firebase-tools": "14.27.0",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
