@@ -35,8 +35,8 @@ caps (constitution 12) and the README contents (done-list 16).
 | 2 | Shared store logic | trunk | green | 1 | skeptic found no break; 449 tests pass |
 | 3 | Firestore rules and data layer | trunk | green | 2 | commit dc93d74; skeptic did not run (rate limit), recheck at the finish gates |
 | 4 | AI adapter, router and twin | trunk | green | 3 | accepted after 3 rounds; twin follow-up below |
-| 5 | Widget, demo shop and seed | leaf | parked | 4 | 843 tests pass; judge driver cannot see inside the Shadow DOM panel |
-| 6 | Sign-in, dashboard shell and Store editor | leaf | parked | 3 | steps 1-4 judged; judge never sees page text after a click |
+| 5 | Widget, demo shop and seed | leaf | green | 4 | scenarios 1, 2, 4, 5, 6 passed; skeptic found no break |
+| 6 | Sign-in, dashboard shell and Store editor | leaf | green | 3 | scenario 7 passed; skeptic found no break |
 | 7 | Embed page | leaf | pending | 5 | with 9 |
 | 8 | Insights and delete the log | leaf | pending | 6 | |
 | 9 | Budget page | leaf | pending | 5 | with 7 |
@@ -83,6 +83,10 @@ Status: pending | in-flight | green | parked | failed
 - 2026-11-28 chunk 4: accepted with the twin's word-overlap limit as a follow-up (the
   rule is scoped, every spec and scenario example works, 78 tests pass).
 
+- 2026-11-29: chunks 5 and 6 unparked after LAX fixed its scenario judge (1b9386f24:
+  page text after each step; ef671191f: reads inside open shadow roots), rebuilt and
+  restarted at 1:25 AM. Both landed with no app change.
+
 ## Follow-ups (not blocking)
 
 - Twin: "Do you sell/have X" for an unlisted product whose name shares a word with an FAQ
@@ -100,13 +104,6 @@ Status: pending | in-flight | green | parked | failed
 
 ## Parked for the owner
 
-- Chunks 5 and 6 / LAX scenario judge (`src/auto-build/scenario-scorer/driver.ts`):
-  (1) the page snapshot reads `body.innerText` and lists `input, textarea, select,
-  button`, neither of which enters an open shadow root, so the widget's answers,
-  greeting and "Close chat" button are invisible to it (scenarios 1, 2, 4, 5, 6);
-  (2) after a click or fill the step outcome holds only "clicked X; now at <url>", not
-  the page text, so validation messages, "Saved" and reloaded values never reach the
-  judge (scenario 7). Needs a LAX change and a rebuild and restart; chunks 7-10 wait.
 
 
 - Default accent: white on `#2E8B57` is about 4.25:1, under design.md's 4.5:1, so the
