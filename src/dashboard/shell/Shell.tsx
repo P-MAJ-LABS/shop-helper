@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Store } from '../../data/storeDocument';
 import type { StoreProfile } from '../../shared/types';
 import { reasonOf, type DashboardServices, type Owner } from '../auth/services';
@@ -37,6 +37,10 @@ export function Shell({ owner, services }: ShellProps) {
     setOpened((current) => (current && 'store' in current ? { store: { ...current.store, profile } } : current));
   }
 
+  function budgetSaved(monthlyCloudBudget: number) {
+    setOpened((current) => (current && 'store' in current ? { store: { ...current.store, monthlyCloudBudget } } : current));
+  }
+
   return (
     <>
       <header className="topbar">
@@ -67,7 +71,7 @@ export function Shell({ owner, services }: ShellProps) {
               {opened.error}
             </p>
           )}
-          {store && <CurrentPage route={route} store={store} services={services} onProfileSaved={profileSaved} />}
+          {store && <CurrentPage route={route} store={store} services={services} onProfileSaved={profileSaved} onBudgetSaved={budgetSaved} />}
         </main>
       </div>
     </>
@@ -79,9 +83,13 @@ interface CurrentPageProps {
   store: Store;
   services: DashboardServices;
   onProfileSaved: (profile: StoreProfile) => void;
+  onBudgetSaved: (monthlyCloudBudget: number) => void;
 }
 
-function CurrentPage({ route, store, services, onProfileSaved }: CurrentPageProps) {
+function CurrentPage({ route, store, services, onProfileSaved, onBudgetSaved }: CurrentPageProps) {
+  const storeId = store.id;
+  // Stable per store, so the Budget page loads the usage once when it opens, not on every render.
+  const loadUsed = useCallback(() => services.loadCloudAnswersUsed(storeId), [services, storeId]);
   switch (route.page) {
     case 'store':
       return (
@@ -99,6 +107,13 @@ function CurrentPage({ route, store, services, onProfileSaved }: CurrentPageProp
     case 'insights':
       return <InsightsPage store={store} />;
     case 'budget':
-      return <BudgetPage store={store} />;
+      return (
+        <BudgetPage
+          store={store}
+          loadUsed={loadUsed}
+          save={(monthlyCloudBudget) => services.saveMonthlyBudget(store.id, monthlyCloudBudget)}
+          onSaved={onBudgetSaved}
+        />
+      );
   }
 }

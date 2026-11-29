@@ -26,6 +26,10 @@ export interface DashboardServices {
   openStore(owner: Owner): Promise<Store>;
   /** Saves a profile that `validateStoreProfile` passed. */
   saveProfile(storeId: string, profile: StoreProfile): Promise<void>;
+  /** How many cloud answers the store has used in the current UTC month. */
+  loadCloudAnswersUsed(storeId: string): Promise<number>;
+  /** Saves a monthly cloud budget `parseBudget` accepted (a whole number 0–100000). */
+  saveMonthlyBudget(storeId: string, monthlyCloudBudget: number): Promise<void>;
 }
 
 /** An error as words for the owner. */

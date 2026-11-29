@@ -1,6 +1,6 @@
 import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
 import { loadRemoteSettings } from '../../config/remoteSettings';
-import { saveStoreProfile } from '../../data/owner';
+import { loadCloudAnswersUsed, saveMonthlyBudget, saveStoreProfile } from '../../data/owner';
 import type { Store } from '../../data/storeDocument';
 import { signInWithGoogle, type DashboardFirebase } from '../../firebase/dashboard';
 import { openOwnerStore } from './openStore';
@@ -43,5 +43,7 @@ export function firebaseServices(firebase: DashboardFirebase): DashboardServices
       return pending;
     },
     saveProfile: (storeId, profile) => saveStoreProfile(db, storeId, profile),
+    loadCloudAnswersUsed: (storeId) => loadCloudAnswersUsed(db, storeId, new Date()),
+    saveMonthlyBudget: (storeId, monthlyCloudBudget) => saveMonthlyBudget(db, storeId, monthlyCloudBudget),
   };
 }
