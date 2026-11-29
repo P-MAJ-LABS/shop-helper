@@ -36,7 +36,7 @@ caps (constitution 12) and the README contents (done-list 16).
 | 3 | Firestore rules and data layer | trunk | green | 2 | commit dc93d74; skeptic did not run (rate limit), recheck at the finish gates |
 | 4 | AI adapter, router and twin | trunk | green | 3 | accepted after 3 rounds; twin follow-up below |
 | 5 | Widget, demo shop and seed | leaf | pending | 4 | |
-| 6 | Sign-in, dashboard shell and Store editor | leaf | parked | 3 | app works by the worker's runs; judge driver cannot pass scenario 7 |
+| 6 | Sign-in, dashboard shell and Store editor | leaf | in-flight | 3 | was parked on the judge driver; LAX fixed it (541f53c11, 2026-11-29) |
 | 7 | Embed page | leaf | pending | 5 | with 9 |
 | 8 | Insights and delete the log | leaf | pending | 6 | |
 | 9 | Budget page | leaf | pending | 5 | with 7 |
@@ -100,12 +100,6 @@ Status: pending | in-flight | green | parked | failed
 
 ## Parked for the owner
 
-- Chunk 6 / scenario judging: the judge's driver takes one action per scenario step
-  (LAX `src/auto-build/scenario-scorer/driver.ts`), but most sealed scenarios put several
-  actions in one step. Scenario 7 stalled twice at the sign-in page for that reason while
-  the worker reached the Store editor on three real runs. Fix the driver (LAX change,
-  developer mode) or split the steps in the sealed files (owner only). Chunks 7, 8, 9
-  and 10 wait on chunk 6.
 
 - Default accent: white on `#2E8B57` is about 4.25:1, under design.md's 4.5:1, so the
   widget shows near-black text on the default accent. Keep that, or darken the default
