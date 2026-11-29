@@ -37,9 +37,9 @@ caps (constitution 12) and the README contents (done-list 16).
 | 4 | AI adapter, router and twin | trunk | green | 3 | accepted after 3 rounds; twin follow-up below |
 | 5 | Widget, demo shop and seed | leaf | green | 4 | scenarios 1, 2, 4, 5, 6 passed; skeptic found no break |
 | 6 | Sign-in, dashboard shell and Store editor | leaf | green | 3 | scenario 7 passed; skeptic found no break |
-| 7 | Embed page | leaf | pending | 5 | with 9 |
-| 8 | Insights and delete the log | leaf | pending | 6 | |
-| 9 | Budget page | leaf | pending | 5 | with 7 |
+| 7 | Embed page | leaf | green | 5 | commit 6a3947a; phase D fix round sent for Copy fallback and visible snippet |
+| 8 | Insights and delete the log | leaf | green | 6 | commit c264e83 |
+| 9 | Budget page | leaf | green | 5 | commits 569d8a3, b9d55d2; scenario 3 passed |
 | 10 | README, phone width and design pass | leaf | pending | 7 | |
 
 Status: pending | in-flight | green | parked | failed
@@ -90,6 +90,10 @@ Status: pending | in-flight | green | parked | failed
 - 2026-11-29: chunks 5 and 6 unparked after LAX fixed its scenario judge (1b9386f24:
   page text after each step; ef671191f: reads inside open shadow roots), rebuilt and
   restarted at 1:25 AM. Both landed with no app change.
+- 2026-11-29 phase D: scenarios 3, 7, 9 and 10 pass on the merged base. Sent back for
+  scenario 8: Copy did not fall back to select-and-copy when the Clipboard API rejects,
+  and the snippet sat only in a textarea value, not as visible page text (done-list 3).
+  Scenario 11's failure was the judge not sending its second question.
 
 ## Follow-ups (not blocking)
 
