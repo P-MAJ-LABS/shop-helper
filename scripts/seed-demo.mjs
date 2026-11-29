@@ -132,8 +132,14 @@ export async function seedDemo(now = new Date()) {
 		method: "PATCH",
 		body: JSON.stringify({ fields: toFields({ ownerUid, ...DEMO_STORE, createdAt: now, updatedAt: now }) }),
 	});
+	// The owner's one store (firestore.rules /owners): the dashboard opens the store this names.
+	await call(`${documents}/owners/${ownerUid}`, {
+		method: "PATCH",
+		body: JSON.stringify({ fields: toFields({ storeId: DEMO_STORE_ID }) }),
+	});
 	await deleteAll(store, "questions");
 	await deleteAll(store, "usage");
+	await deleteAll(store, "limits");
 	for (const [index, entry] of DEMO_QUESTIONS.entries()) {
 		const createdAt = new Date(now.getTime() - (index + 1) * HOUR_MS);
 		await call(`${store}/questions`, {

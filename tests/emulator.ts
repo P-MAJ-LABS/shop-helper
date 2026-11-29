@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
-import { doc, serverTimestamp, setDoc, setLogLevel, type Firestore } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, setDoc, setLogLevel, type Firestore } from 'firebase/firestore';
+import { CLOUD_ANSWERS_PER_WINDOW, nextWindow, QUESTIONS_PER_WINDOW } from '../src/data/rateWindow';
 import { connectFirestoreEmulator, getFirestore, type Firestore as LiteFirestore } from 'firebase/firestore/lite';
 import { questionDocument, type QuestionRecord, type StoredQuestion } from '../src/data/questionEntry';
 import { toStoredProfile } from '../src/data/storeDocument';
@@ -89,5 +90,41 @@ export const QUESTION: QuestionRecord = {
 /** A question log entry the rules accept, asked now: built the way the app builds it, then changed by `changes`. */
 export function questionEntry(changes: Record<string, unknown> = {}): Record<string, unknown> {
   const entry: StoredQuestion<Date> = questionDocument(QUESTION, new Date());
-  return { ...entry, ...changes };
+  return { ...entry, createdAt: serverTimestamp(), ...changes };
+}
+
+/**
+ * Writes `entry` to the store's log the way the widget does: in one
+ * transaction with the next step of the store's question limit, under the ID
+ * that step gives. `window` replaces the window fields the step would write.
+ */
+export async function logQuestion(
+  db: Firestore,
+  storeId: string,
+  entry: Record<string, unknown>,
+  window?: Record<string, unknown>,
+): Promise<string> {
+  const limit = doc(db, 'stores', storeId, 'limits', 'questions');
+  return runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(limit);
+    const before = snapshot.exists() ? snapshot.data() : undefined;
+    const total = ((before?.total as number | undefined) ?? 0) + 1;
+    transaction.set(limit, { total, ...(window ?? nextWindow(before, QUESTIONS_PER_WINDOW, serverTimestamp())) });
+    transaction.set(doc(db, 'stores', storeId, 'questions', String(total)), entry);
+    return String(total);
+  });
+}
+
+/** Takes the next cloud answer of the month the way the widget does, with `changes` over what it would write. */
+export async function countCloudAnswer(db: Firestore, storeId: string, month: string, changes: Record<string, unknown> = {}): Promise<void> {
+  const usage = doc(db, 'stores', storeId, 'usage', month);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(usage);
+    const before = snapshot.exists() ? snapshot.data() : undefined;
+    transaction.set(usage, {
+      cloudAnswers: ((before?.cloudAnswers as number | undefined) ?? 0) + 1,
+      ...nextWindow(before, CLOUD_ANSWERS_PER_WINDOW, serverTimestamp()),
+      ...changes,
+    });
+  });
 }

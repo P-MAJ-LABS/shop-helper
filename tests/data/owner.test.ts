@@ -146,15 +146,19 @@ describe('listQuestions', () => {
   it('gives the last 90 days, newest first', async () => {
     const { uid, db } = newOwner();
     const { id } = await createStore(db, uid, 300);
+    // The log takes only products from the store's own catalog.
+    await saveStoreProfile(db, id, demoStoreProfile());
     await seedQuestion(id, 'Asked 89 days ago?', 89);
     await seedQuestion(id, 'Asked 91 days ago?', 91);
     await seedQuestion(id, 'Asked 200 days ago?', 200);
     await seedQuestion(id, 'Asked yesterday?', 1);
     await addQuestion(visitor.db, id, QUESTION, now);
 
-    const listed = await listQuestions(db, id, now);
+    const listed = await listQuestions(db, id, new Date(Date.now() + 60_000));
     expect(listed.map((entry) => entry.question)).toEqual(['Do you sell ashwagandha?', 'Asked yesterday?', 'Asked 89 days ago?']);
-    expect(listed[0]).toEqual({ id: listed[0].id, ...QUESTION, createdAt: now });
+    const { createdAt, ...newest } = listed[0];
+    expect(newest).toEqual({ id: listed[0].id, ...QUESTION });
+    expect(Math.abs(createdAt.getTime() - Date.now())).toBeLessThan(60_000);
   });
 
   it('is empty for a store nobody has asked', async () => {

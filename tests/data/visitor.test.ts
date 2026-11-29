@@ -85,6 +85,7 @@ describe('reserveCloudAnswer', () => {
       );
       const taken = attempts.filter((attempt) => attempt.status === 'fulfilled' && attempt.value).length;
       expect(taken).toBeLessThanOrEqual(budget);
+      expect(taken).toBeGreaterThan(0);
       // Every unit a visitor was told they have is counted, and nothing else is.
       expect(await used(storeId)).toBe(taken);
     } finally {
@@ -111,8 +112,27 @@ describe('addQuestion', () => {
       answered: false,
       engine: 'device',
     });
-    expect(entry.createdAt.toDate()).toEqual(now);
-    expect(entry.expireAt.toMillis() - entry.createdAt.toMillis()).toBe(90 * 24 * 60 * 60 * 1000);
+    // Stamped with the server's time, not the visitor's clock; the expiry is 90 days on the visitor's clock.
+    expect(Math.abs(entry.createdAt.toMillis() - Date.now())).toBeLessThan(60_000);
+    expect(entry.expireAt.toMillis() - now.getTime()).toBe(90 * 24 * 60 * 60 * 1000);
+  });
+
+  it('logs up to 20 a minute for a store, then refuses the rest so the caller can warn', async () => {
+    const storeId = await seedStore(env, 'owner-1');
+    for (let index = 0; index < 20; index++) await addQuestion(visitor.db, storeId, QUESTION, now);
+    await expect(addQuestion(visitor.db, storeId, QUESTION, now)).rejects.toMatchObject({ code: 'permission-denied' });
+    expect((await getDocs(collection(owner, 'stores', storeId, 'questions'))).size).toBe(20);
+  });
+
+  it('is refused for tags that are not this store\'s catalog', async () => {
+    const storeId = await seedStore(env, 'owner-1');
+    const tagged = (tags: Partial<typeof QUESTION.tags>) => ({ ...QUESTION, tags: { ...QUESTION.tags, ...tags } });
+    for (const record of [
+      tagged({ products: ['NOT A CATALOG PRODUCT', 'evil.example'] }),
+      tagged({ missingProduct: 'whey protein vanilla' }),
+    ]) {
+      await expect(addQuestion(visitor.db, storeId, record, now)).rejects.toMatchObject({ code: 'permission-denied' });
+    }
   });
 
   it('fails when the rules refuse the entry, so the caller can warn', async () => {

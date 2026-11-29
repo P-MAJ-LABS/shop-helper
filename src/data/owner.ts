@@ -1,17 +1,18 @@
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
   getDocs,
-  limit,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
   writeBatch,
+  type DocumentData,
   type Firestore,
+  type Timestamp,
 } from 'firebase/firestore';
 import { utcMonthId } from '../shared/monthId';
 import { emptyStoreProfile } from '../shared/storeSchema';
@@ -30,24 +31,50 @@ import { fromStoredStore, toStoredProfile, type Store, type StoredStore } from '
  */
 const DELETES_PER_BATCH = 20;
 
-/** The owner's store, or null before their first sign-in has created one. */
+/**
+ * The owner's store, or null before their first sign-in has created one. It
+ * is the one `owners/{uid}` names, which the rules let be written only once.
+ */
 export async function loadOwnerStore(db: Firestore, ownerUid: string): Promise<Store | null> {
-  const found = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', ownerUid), limit(1)));
-  const [snapshot] = found.docs;
-  return snapshot ? fromStoredStore(snapshot.id, snapshot.data() as StoredStore) : null;
+  const record = await getDoc(doc(db, 'owners', ownerUid));
+  if (!record.exists()) return claimEarlierStore(db, ownerUid);
+  const snapshot = await getDoc(doc(db, 'stores', record.data().storeId as string));
+  return snapshot.exists() ? fromStoredStore(snapshot.id, snapshot.data() as StoredStore) : null;
 }
 
-/** Creates the owner's store with an empty profile. One store per owner: call it only when `loadOwnerStore` found none. */
+/**
+ * A store created before `owners/{uid}` existed has no record naming it.
+ * The owner's oldest store becomes theirs for good (the one they have been
+ * editing longest), so they open the same store on every sign-in after.
+ */
+async function claimEarlierStore(db: Firestore, ownerUid: string): Promise<Store | null> {
+  const { docs } = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', ownerUid)));
+  if (docs.length === 0) return null;
+  const createdMs = (data: DocumentData) => (data.createdAt as Timestamp | null)?.toMillis() ?? 0;
+  const [oldest] = [...docs].sort((a, b) => createdMs(a.data()) - createdMs(b.data()) || a.id.localeCompare(b.id));
+  await setDoc(doc(db, 'owners', ownerUid), { storeId: oldest.id });
+  return fromStoredStore(oldest.id, oldest.data() as StoredStore);
+}
+
+/**
+ * Creates the owner's store with an empty profile, under a generated ID, in
+ * one batch with `owners/{uid}` naming it. The rules refuse it when the owner
+ * already has a store, so of two sign-ins at once (two tabs) only one creates.
+ */
 export async function createStore(db: Firestore, ownerUid: string, monthlyCloudBudget: number): Promise<Store> {
   const profile = emptyStoreProfile();
-  const created = await addDoc(collection(db, 'stores'), {
+  const store = doc(collection(db, 'stores'));
+  const batch = writeBatch(db);
+  batch.set(store, {
     ownerUid,
     ...toStoredProfile(profile),
     monthlyCloudBudget,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  return { id: created.id, ownerUid, profile, monthlyCloudBudget };
+  batch.set(doc(db, 'owners', ownerUid), { storeId: store.id });
+  await batch.commit();
+  return { id: store.id, ownerUid, profile, monthlyCloudBudget };
 }
 
 /** Saves the profile. The rules refuse one that `validateStoreProfile` finds a problem with. */

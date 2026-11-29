@@ -5,14 +5,14 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 7 modules · 1 with no importer · 55 non-test source files · 0 loose files at the source root · 0 oversized · 4 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 7 modules · 1 with no importer · 56 non-test source files · 0 loose files at the source root · 0 oversized · 4 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
 | Module | Importers | Files | Size | Oversized |
 |---|--:|--:|:--:|--:|
 | `src/shared/` | 16 | 10 | M |  |
-| `src/data/` | 12 | 4 | S |  |
+| `src/data/` | 12 | 5 | M |  |
 | `src/firebase/` | 6 | 5 | S |  |
 | `src/config/` | 4 | 1 | S |  |
 | `src/ai/` | 1 | 5 | M |  |

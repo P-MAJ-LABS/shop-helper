@@ -15,6 +15,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/stores/$(storeId);
     }
 
+    function ownerPath(uid) {
+      return /databases/$(database)/documents/owners/$(uid);
+    }
+
     function ownsStore(storeId) {
       return request.auth != null && get(storePath(storeId)).data.ownerUid == request.auth.uid;
     }
@@ -52,6 +56,45 @@ service cloud.firestore {
       let entry = '[^\\x01]{0,' + string(max) + '}';
       return closed.join('\u0001').split('\u0001') == closed
         && list.join('\u0001').replace('[\\x{10000}-\\x{10FFFF}]', 'xx').matches(entry + '(\\x01' + entry + ')*');
+    }
+
+    // ---- Rate windows -----------------------------------------------------
+    // Visitors are never signed in, so a script can do whatever the widget
+    // does; what the rules can bound is how fast. A window holds at most `max`
+    // writes. Each write counts one more in the current window while it has
+    // room, or opens a new window at the server's time once the current one
+    // started 60 seconds ago or more (or there is none). So a new window opens
+    // at most once a minute, and no window takes more than `max`. The writer
+    // never has to judge the server's clock: it carries on while there is room.
+
+    function windowOver(before) {
+      return before == null
+        || request.time >= before.get('windowStart', timestamp.value(0)) + duration.value(60, 's');
+    }
+
+    function windowStep(before, after, max) {
+      return (before != null
+          && before.get('windowStart', null) is timestamp
+          && after.windowStart == before.windowStart
+          && after.windowCount == before.windowCount + 1
+          && after.windowCount <= max)
+        || (windowOver(before)
+          && after.windowStart == request.time
+          && after.windowCount == 1);
+    }
+
+    // ---- Owners -----------------------------------------------------------
+    // One store per owner: /owners/{uid} names the owner's store. It is
+    // written once, in the same batch as the store, and never changed, so a
+    // second store (another tab, a script) is refused.
+
+    match /owners/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && hasKeys(request.resource.data, ['storeId'])
+        && request.resource.data.storeId is string
+        && getAfter(storePath(request.resource.data.storeId)).data.ownerUid == uid;
     }
 
     // ---- Stores -----------------------------------------------------------
@@ -130,6 +173,8 @@ service cloud.firestore {
       // right shape but not yet for a name or a contact method.
       allow create: if request.auth != null
         && request.resource.data.ownerUid == request.auth.uid
+        && !exists(ownerPath(request.auth.uid))
+        && getAfter(ownerPath(request.auth.uid)).data.storeId == storeId
         && validStore(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -148,45 +193,93 @@ service cloud.firestore {
         return string(request.time.year()) + '-' + (request.time.month() < 10 ? '0' : '') + string(request.time.month());
       }
 
-      // The count may only become `count`, in this UTC month's document, while it stays within the store's budget.
-      function countsTo(monthId, count) {
+      // The count may only become `count`, in this UTC month's document, while
+      // it stays within the store's budget and within 10 a minute, so nobody
+      // can spend a month's budget in one burst.
+      function countsTo(monthId, count, before) {
         return monthId == thisMonth()
-          && hasKeys(request.resource.data, ['cloudAnswers'])
+          && hasKeys(request.resource.data, ['cloudAnswers', 'windowStart', 'windowCount'])
           && request.resource.data.cloudAnswers is int
           && request.resource.data.cloudAnswers == count
-          && count <= get(storePath(storeId)).data.monthlyCloudBudget;
+          && count <= get(storePath(storeId)).data.monthlyCloudBudget
+          && windowStep(before, request.resource.data, 10);
       }
 
       match /usage/{monthId} {
         allow get: if true;
-        allow create: if countsTo(monthId, 1);
-        allow update: if countsTo(monthId, resource.data.cloudAnswers + 1);
+        allow create: if countsTo(monthId, 1, null);
+        allow update: if countsTo(monthId, resource.data.cloudAnswers + 1, resource.data);
       }
 
       // ---- Question log ---------------------------------------------------
       // Exactly these eight fields: nothing that could identify a visitor has
-      // anywhere to go. The time comes from the visitor's own clock, so it is
-      // held to a day either side of the server's.
+      // anywhere to go. `createdAt` is the server's time; the expiry is worked
+      // out on the visitor's clock, so it is held to a day either side of 90
+      // days on. Products are names in this store's catalog, and a missing
+      // product is not one of them, whatever its capitals or spacing.
+      //
+      // At most 20 questions a minute per store: each question is written in
+      // one transaction with a step of limits/questions, and its ID is the
+      // step's new `total`, so one step lets exactly one question in.
+
+      function limitPath() {
+        return /databases/$(database)/documents/stores/$(storeId)/limits/questions;
+      }
+
+      // Compared without regard to capitals or spacing: runs of white space
+      // count as one space and none counts at either end of a name.
+      function looseName(value) {
+        return (' ' + value + ' ').lower().replace('\\s+', ' ');
+      }
+
+      function notInCatalog(name, catalog) {
+        let names = looseName(catalog.join(' \u0001 ')).split('\u0001');
+        return !(looseName(name) in names);
+      }
 
       function validQuestion(entry) {
+        let catalog = get(storePath(storeId)).data.products.name;
         return hasKeys(entry, ['question', 'topic', 'products', 'missingProduct', 'answered', 'engine', 'createdAt', 'expireAt'])
           && text(entry.question, 500)
           && entry.question.size() > 0
           && entry.topic in ['hours', 'shipping', 'returns', 'product', 'pricing', 'policy', 'contact', 'other']
+          && entry.products is list
           && entry.products.size() <= 30
-          && textList(entry.products, 60)
-          && (entry.missingProduct == null || (text(entry.missingProduct, 60) && entry.missingProduct.size() > 0))
+          && entry.products.hasOnly(catalog)
+          && (entry.missingProduct == null
+            || (text(entry.missingProduct, 60) && hasText(entry.missingProduct) && notInCatalog(entry.missingProduct, catalog)))
           && entry.answered is bool
           && entry.engine in ['device', 'cloud', 'basic']
-          && entry.createdAt is timestamp
-          && entry.createdAt > request.time - duration.value(1, 'd')
-          && entry.createdAt < request.time + duration.value(1, 'd')
-          && entry.expireAt == entry.createdAt + duration.value(90, 'd');
+          && entry.createdAt == request.time
+          && entry.expireAt is timestamp
+          && entry.expireAt > request.time + duration.value(89, 'd')
+          && entry.expireAt < request.time + duration.value(91, 'd');
+      }
+
+      function stepsLimit(questionId) {
+        let before = exists(limitPath()) ? get(limitPath()).data.total : 0;
+        let after = getAfter(limitPath()).data.total;
+        return after == before + 1 && questionId == string(after);
       }
 
       match /questions/{questionId} {
-        allow create: if exists(storePath(storeId)) && validQuestion(request.resource.data);
+        allow create: if exists(storePath(storeId))
+          && validQuestion(request.resource.data)
+          && stepsLimit(questionId);
         allow read, delete: if ownsStore(storeId);
+      }
+
+      // The total only ever goes up by one, so an ID is never taken twice,
+      // even after the owner deletes the log.
+      match /limits/questions {
+        allow get: if true;
+        allow create: if exists(storePath(storeId))
+          && hasKeys(request.resource.data, ['total', 'windowStart', 'windowCount'])
+          && request.resource.data.total == 1
+          && windowStep(null, request.resource.data, 20);
+        allow update: if hasKeys(request.resource.data, ['total', 'windowStart', 'windowCount'])
+          && request.resource.data.total == resource.data.total + 1
+          && windowStep(resource.data, request.resource.data, 20);
       }
     }
   }

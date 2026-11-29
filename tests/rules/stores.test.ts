@@ -11,6 +11,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -35,45 +36,129 @@ afterAll(() => env.cleanup());
 const newStore = (db: Firestore) => doc(db, 'stores', randomUUID());
 const columns: Record<string, unknown> = { ...toStoredProfile(emptyStoreProfile()) };
 
+/** A new owner, signed in, who has no store yet. */
+function freshOwner(): { uid: string; db: Firestore } {
+  const uid = `owner-${randomUUID()}`;
+  return { uid, db: ownerDb(env, uid) };
+}
+
+/** Creates a store the way the dashboard does: in one batch with `owners/{recordUid}` naming `storeId`. */
+function create(db: Firestore, data: Record<string, unknown>, recordUid: string, storeId = randomUUID(), recordStoreId = storeId) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'stores', storeId), data);
+  batch.set(doc(db, 'owners', recordUid), { storeId: recordStoreId });
+  return batch.commit();
+}
+
 describe('creating a store', () => {
   it('is allowed with ownerUid equal to the caller', async () => {
-    await assertSucceeds(setDoc(newStore(owner), storeDocument('owner-1')));
+    const { uid, db } = freshOwner();
+    await assertSucceeds(create(db, storeDocument(uid), uid));
   });
 
   it('is allowed with the empty profile a first sign-in starts from', async () => {
-    await assertSucceeds(setDoc(newStore(owner), storeDocument('owner-1', columns)));
+    const { uid, db } = freshOwner();
+    await assertSucceeds(create(db, storeDocument(uid, columns), uid));
   });
 
   it('is refused with someone else as ownerUid', async () => {
-    await assertFails(setDoc(newStore(owner), storeDocument('owner-2')));
+    const { uid, db } = freshOwner();
+    await assertFails(create(db, storeDocument('owner-2'), uid));
+    await assertFails(create(db, storeDocument('owner-2'), 'owner-2'));
   });
 
   it('is refused when not signed in', async () => {
-    await assertFails(setDoc(newStore(visitor), storeDocument('owner-1')));
+    await assertFails(create(visitor, storeDocument('owner-1'), 'owner-1'));
     await assertFails(setDoc(newStore(visitor), storeDocument('')));
   });
 
   it('is refused without an ownerUid', async () => {
-    const withoutOwner = storeDocument('owner-1');
+    const { uid, db } = freshOwner();
+    const withoutOwner = storeDocument(uid);
     delete withoutOwner.ownerUid;
-    await assertFails(setDoc(newStore(owner), withoutOwner));
+    await assertFails(create(db, withoutOwner, uid));
   });
 
   it('is refused with a field the store does not have', async () => {
-    await assertFails(setDoc(newStore(owner), storeDocument('owner-1', { ownerEmail: 'owner@sunrise.test' })));
+    const { uid, db } = freshOwner();
+    await assertFails(create(db, storeDocument(uid, { ownerEmail: 'owner@sunrise.test' }), uid));
   });
 
   it.each([-1, 1.5, 100_001, '300', null])('is refused with the budget %j', async (budget) => {
-    await assertFails(setDoc(newStore(owner), storeDocument('owner-1', { monthlyCloudBudget: budget })));
+    const { uid, db } = freshOwner();
+    await assertFails(create(db, storeDocument(uid, { monthlyCloudBudget: budget }), uid));
   });
 
   it.each([0, 100_000])('is allowed with the budget %j', async (budget) => {
-    await assertSucceeds(setDoc(newStore(owner), storeDocument('owner-1', { monthlyCloudBudget: budget })));
+    const { uid, db } = freshOwner();
+    await assertSucceeds(create(db, storeDocument(uid, { monthlyCloudBudget: budget }), uid));
   });
 
   it('is refused with times that are not the server time', async () => {
-    await assertFails(setDoc(newStore(owner), storeDocument('owner-1', { createdAt: new Date(0) })));
-    await assertFails(setDoc(newStore(owner), storeDocument('owner-1', { updatedAt: new Date(0) })));
+    const { uid, db } = freshOwner();
+    await assertFails(create(db, storeDocument(uid, { createdAt: new Date(0) }), uid));
+    await assertFails(create(db, storeDocument(uid, { updatedAt: new Date(0) }), uid));
+  });
+});
+
+describe('one store per owner', () => {
+  it('refuses a store on its own, without the owner record naming it', async () => {
+    const { uid, db } = freshOwner();
+    await assertFails(setDoc(newStore(db), storeDocument(uid)));
+  });
+
+  it('refuses an owner record that names a different store', async () => {
+    const { uid, db } = freshOwner();
+    await assertFails(create(db, storeDocument(uid), uid, randomUUID(), randomUUID()));
+  });
+
+  it('refuses a second store, however it is asked for', async () => {
+    const { uid, db } = freshOwner();
+    const first = randomUUID();
+    await assertSucceeds(create(db, storeDocument(uid), uid, first));
+    // A second batch, the same budget or the largest one, an empty profile, or the record pointed at the new store.
+    await assertFails(create(db, storeDocument(uid), uid));
+    await assertFails(create(db, storeDocument(uid, { monthlyCloudBudget: 100_000 }), uid));
+    await assertFails(create(db, storeDocument(uid, columns), uid));
+    await assertFails(setDoc(newStore(db), storeDocument(uid)));
+    await assertFails(setDoc(doc(db, 'owners', uid), { storeId: randomUUID() }));
+    const owned = await getDocs(query(collection(db, 'stores'), where('ownerUid', '==', uid)));
+    expect(owned.docs.map((snapshot) => snapshot.id)).toEqual([first]);
+  });
+
+  it('lets only one of many stores created at the same moment in', async () => {
+    const { uid } = freshOwner();
+    const tabs = Array.from({ length: 6 }, () => ownerDb(env, uid));
+    const attempts = await Promise.allSettled(tabs.map((db) => create(db, storeDocument(uid), uid)));
+    expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(1);
+    const owned = await getDocs(query(collection(tabs[0], 'stores'), where('ownerUid', '==', uid)));
+    expect(owned.size).toBe(1);
+  });
+
+  it('keeps the owner record: it cannot be changed, deleted, or read by anyone else', async () => {
+    const { uid, db } = freshOwner();
+    const storeId = randomUUID();
+    await create(db, storeDocument(uid), uid, storeId);
+    await assertFails(updateDoc(doc(db, 'owners', uid), { storeId: randomUUID() }));
+    await assertFails(deleteDoc(doc(db, 'owners', uid)));
+    await assertFails(getDoc(doc(visitor, 'owners', uid)));
+    await assertFails(getDoc(doc(stranger, 'owners', uid)));
+    expect((await assertSucceeds(getDoc(doc(db, 'owners', uid)))).data()).toEqual({ storeId });
+  });
+
+  it('refuses an owner record for someone else, or for a store that is not the caller\'s', async () => {
+    const { uid, db } = freshOwner();
+    const theirs = await seedStore(env, 'owner-2');
+    await assertFails(setDoc(doc(db, 'owners', uid), { storeId: theirs }));
+    await assertFails(setDoc(doc(db, 'owners', `owner-${randomUUID()}`), { storeId: theirs }));
+    await assertFails(setDoc(doc(db, 'owners', uid), { storeId: randomUUID() }));
+  });
+
+  it('lets an owner whose store came before the record claim that store, once', async () => {
+    const { uid, db } = freshOwner();
+    const storeId = await seedStore(env, uid);
+    await assertSucceeds(setDoc(doc(db, 'owners', uid), { storeId }));
+    await assertFails(create(db, storeDocument(uid), uid));
   });
 });
 
