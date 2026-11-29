@@ -6,6 +6,33 @@ import { App } from '../../../src/dashboard/App';
 import { embedSnippet, resolveWidgetOrigin } from '../../../src/dashboard/embed/snippet';
 import { fakeServices } from '../fakeServices';
 
+const expected = '<script src="https://widget.example.test/widget.js" data-store-id="store-1" async></script>';
+
+function stubClipboard(writeText: (() => Promise<void>) | undefined) {
+  Object.defineProperty(navigator, 'clipboard', {
+    value: writeText ? { writeText } : undefined,
+    configurable: true,
+  });
+}
+
+function stubExecCommand(result: boolean | Error) {
+  const execCommand = vi.fn(() => {
+    if (result instanceof Error) throw result;
+    return result;
+  });
+  Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
+  return execCommand;
+}
+
+/** user-event installs its own clipboard on setup, so the browser stubs go in after it. */
+async function renderEmbedAndCopy(stubBrowser: () => void) {
+  const user = userEvent.setup();
+  stubBrowser();
+  render(<App services={fakeServices({ signedInAs: 'owner-1' })} />);
+  await screen.findByText('Your snippet');
+  await user.click(screen.getByRole('button', { name: 'Copy' }));
+}
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/?twin=cloud#/embed');
 });
@@ -29,33 +56,62 @@ describe('the embed snippet', () => {
 });
 
 describe('the Embed page', () => {
-  it('shows the exact snippet for the owner\'s store and copies it with "Copied"', async () => {
-    const services = fakeServices({ signedInAs: 'owner-1' });
-    const user = userEvent.setup();
+  it("shows the exact snippet for the owner's store as text on the page, labelled Your snippet", async () => {
+    render(<App services={fakeServices({ signedInAs: 'owner-1' })} />);
+    const block = await screen.findByTestId('embed-snippet');
+    expect(block.textContent).toBe(expected);
+    expect(document.body.textContent).toContain(expected);
+    expect(screen.getByLabelText('Your snippet')).toBe(block);
+  });
+
+  it('says Copied when the Clipboard API writes the snippet', async () => {
     const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    render(<App services={services} />);
-
-    const box = (await screen.findByLabelText('Your snippet')) as HTMLTextAreaElement;
-    const expected = '<script src="https://widget.example.test/widget.js" data-store-id="store-1" async></script>';
-    expect(box.value).toBe(expected);
-    expect(box.readOnly).toBe(true);
-
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    let execCommand = stubExecCommand(false);
+    await renderEmbedAndCopy(() => {
+      stubClipboard(writeText);
+      execCommand = stubExecCommand(false);
+    });
     expect(writeText).toHaveBeenCalledWith(expected);
+    expect(execCommand).not.toHaveBeenCalled();
     expect(screen.getByText('Copied')).toBeTruthy();
   });
 
-  it('says so in words when copying fails, and never says Copied', async () => {
-    const services = fakeServices({ signedInAs: 'owner-1' });
-    const user = userEvent.setup();
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) },
-      configurable: true,
+  it('falls back to copying the selected snippet when the Clipboard API refuses', async () => {
+    let execCommand = stubExecCommand(true);
+    await renderEmbedAndCopy(() => {
+      stubClipboard(vi.fn(async () => Promise.reject(new Error('denied'))));
+      execCommand = stubExecCommand(true);
     });
-    render(<App services={services} />);
-    await screen.findByLabelText('Your snippet');
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(execCommand).toHaveBeenCalledWith('copy');
+    expect(window.getSelection()?.toString()).toBe(expected);
+    expect(screen.getByText('Copied')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('copies the selected snippet when there is no Clipboard API', async () => {
+    let execCommand = stubExecCommand(true);
+    await renderEmbedAndCopy(() => {
+      stubClipboard(undefined);
+      execCommand = stubExecCommand(true);
+    });
+    expect(execCommand).toHaveBeenCalledWith('copy');
+    expect(screen.getByText('Copied')).toBeTruthy();
+  });
+
+  it('says so in words when both ways of copying fail, and never says Copied', async () => {
+    await renderEmbedAndCopy(() => {
+      stubClipboard(vi.fn(async () => Promise.reject(new Error('denied'))));
+      stubExecCommand(false);
+    });
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't copy. Select the snippet and copy it yourself.");
+    expect(screen.queryByText('Copied')).toBeNull();
+  });
+
+  it('says so too when the browser throws on the fallback copy', async () => {
+    await renderEmbedAndCopy(() => {
+      stubClipboard(undefined);
+      stubExecCommand(new Error('not supported'));
+    });
     expect(screen.getByRole('alert').textContent).toContain("Couldn't copy");
     expect(screen.queryByText('Copied')).toBeNull();
   });

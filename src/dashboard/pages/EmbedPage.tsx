@@ -10,23 +10,44 @@ interface EmbedPageProps {
 
 type CopyStatus = 'idle' | 'copied' | 'failed';
 
-/** Copies with the Clipboard API, or, where it is missing (plain http), by selecting the text. */
-async function copyText(text: string, fallback: HTMLTextAreaElement | null): Promise<void> {
+function selectContents(element: HTMLElement): void {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+/**
+ * Copies with the Clipboard API; where it is missing (plain http) or refuses (no permission,
+ * an unfocused or automated browser), selects the snippet and asks the browser to copy that.
+ */
+async function copyText(text: string, source: HTMLElement | null): Promise<void> {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fall through to copying the selected snippet.
+    }
   }
-  if (!fallback) throw new Error('nothing to copy from');
-  fallback.focus();
-  fallback.select();
-  if (!document.execCommand('copy')) throw new Error('the browser refused to copy');
+  if (!source) throw new Error('nothing to copy from');
+  selectContents(source);
+  let copied: boolean;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  if (!copied) throw new Error('the browser refused to copy');
 }
 
 /** The Embed page: the snippet for the shop's website, Copy, and the real widget running on the saved store info. */
 export function EmbedPage({ store, services }: EmbedPageProps) {
   const snippet = embedSnippet(services.widgetOrigin, store.id);
   const [copy, setCopy] = useState<CopyStatus>('idle');
-  const snippetRef = useRef<HTMLTextAreaElement>(null);
+  const snippetRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const { mountPreview } = services;
   // The preview reads the saved store, so it starts again whenever the saved info changes.
@@ -61,19 +82,12 @@ export function EmbedPage({ store, services }: EmbedPageProps) {
       <p className="muted">
         Paste this line into your website, just before <code>&lt;/body&gt;</code>. The chat button then appears on that page.
       </p>
-      <label className="label" htmlFor="embed-snippet">
+      <p className="label" id="embed-snippet-label">
         Your snippet
-      </label>
-      <textarea
-        id="embed-snippet"
-        ref={snippetRef}
-        className="input snippet"
-        readOnly
-        rows={3}
-        value={snippet}
-        data-testid="embed-snippet"
-        onFocus={(event) => event.currentTarget.select()}
-      />
+      </p>
+      <pre className="input snippet" aria-labelledby="embed-snippet-label" data-testid="embed-snippet">
+        <code ref={snippetRef}>{snippet}</code>
+      </pre>
       <div className="save-row">
         <button type="button" className="button button-primary" onClick={() => void onCopy()}>
           Copy
