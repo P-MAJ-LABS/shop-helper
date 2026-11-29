@@ -1,5 +1,5 @@
 {
-  "command": "npm run dev:all",
-  "port": 5173,
-  "url": "http://127.0.0.1:5173/"
+  "start": "npm run dev:all",
+  "ready_url": "http://127.0.0.1:5173/",
+  "ready_timeout_ms": 120000
 }

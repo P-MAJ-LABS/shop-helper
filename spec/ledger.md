@@ -31,7 +31,7 @@ caps (constitution 12) and the README contents (done-list 16).
 
 | # | Name | Kind | Status | Wave | Notes |
 |---|---|---|---|---|---|
-| 1 | Project skeleton | trunk | pending | 0 | |
+| 1 | Project skeleton | trunk | green | 0 | commit 875e2a3; skeptic found no break |
 | 2 | Shared store logic | trunk | pending | 1 | |
 | 3 | Firestore rules and data layer | trunk | pending | 2 | |
 | 4 | AI adapter, router and twin | trunk | pending | 3 | with 6 |
@@ -53,6 +53,25 @@ Status: pending | in-flight | green | parked | failed
   "Local run"), and the contest-ready repo item (done-list 16).
 - 2026-11-28: no scenario for the missing App Check error; it cannot be shown in the
   emulator-mode app the judge drives, so a test covers it.
+
+- 2026-11-28 chunk 1: `.lax-launch.json` rewritten by the orchestrator with the keys the
+  judge reads (`start`, `ready_url`); the builder had written `command`, `port`, `url`.
+- 2026-11-28 chunk 1: lint reads an allow-list (`src/`, `tests/`, the project's own
+  scripts, root config files), so a new top-level code folder needs a line in
+  `eslint.config.js`.
+- 2026-11-28: the build was interrupted by two app restarts during chunk 1 and resumed
+  from the work left in the worktree each time.
+
+## Follow-ups (not blocking)
+
+- Stopping `npm run dev:all` on Windows can leave the emulators and dev server alive on
+  port 5173; the next start then fails with "Port 5173 is already in use".
+- One click on "Sign in with Google" did nothing for a builder; a later click worked.
+  Cause not found. Recheck in chunk 6.
+- White on the default accent `#2E8B57` is about 4.25:1 by a builder's arithmetic, under
+  design.md's 4.5:1. Recheck with a contrast tool in chunk 10.
+- A Firestore emulator from Nov 21 (PID 9580, serving `C:\Users\peter\shop-helper`) holds
+  port 8080. It belongs to another project and was left alone.
 
 ## Parked for the owner
 
