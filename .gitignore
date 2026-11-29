@@ -10,3 +10,8 @@ dist/
 .firebase/
 .firebase-emulators.*.json
 *-debug.log
+
+# Build tooling scratch output
+.lax-test-out.txt
+.lax-preflight-echo.txt
+.skeptic/
