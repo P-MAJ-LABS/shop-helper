@@ -40,7 +40,7 @@ caps (constitution 12) and the README contents (done-list 16).
 | 7 | Embed page | leaf | green | 5 | commit 6a3947a; phase D fix round sent for Copy fallback and visible snippet |
 | 8 | Insights and delete the log | leaf | green | 6 | commit c264e83 |
 | 9 | Budget page | leaf | green | 5 | commits 569d8a3, b9d55d2; scenario 3 passed |
-| 10 | README, phone width and design pass | leaf | pending | 7 | |
+| 10 | README, phone width and design pass | leaf | green | 7 | 2/2 scenarios passed; phone width checked by the worker at 360x740 in headless Chrome |
 
 Status: pending | in-flight | green | parked | failed
 
