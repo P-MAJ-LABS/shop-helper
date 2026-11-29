@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ENGINE_LABELS } from '../../src/widget/engineLabel';
+import { createWidgetPanel, WIDGET_TEXT, type PanelOptions, type PanelReply, type WidgetPanel } from '../../src/widget/panel';
+
+let panels: WidgetPanel[] = [];
+
+afterEach(() => {
+  for (const panel of panels) panel.remove();
+  panels = [];
+  document.head.querySelectorAll('style[data-test]').forEach((style) => style.remove());
+});
+
+function mount(changes: Partial<PanelOptions> = {}) {
+  const ask = vi.fn(async (): Promise<PanelReply> => ({ text: 'Shipping is free over $50.', engine: 'device' }));
+  const panel = createWidgetPanel(document, {
+    storeName: 'Sunrise Nutrition',
+    greeting: 'Hi! Ask me anything about Sunrise Nutrition.',
+    accentColor: '#2E8B57',
+    maxChars: 500,
+    ask,
+    ...changes,
+  });
+  document.body.append(panel.host);
+  panels.push(panel);
+  const shadow = panel.host.shadowRoot!;
+  const $ = <E extends Element>(selector: string) => shadow.querySelector<E>(selector)!;
+  return { panel, ask, shadow, $ };
+}
+
+function type(input: HTMLTextAreaElement, text: string) {
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+}
+
+describe('the chat button and panel', () => {
+  it('opens a shadow-root panel with the store name and greeting', () => {
+    const { panel, $ } = mount();
+    expect(panel.host.textContent).toBe('');
+    expect($<HTMLElement>('.panel').hidden).toBe(true);
+
+    $<HTMLButtonElement>('.launcher').click();
+
+    expect($<HTMLElement>('.panel').hidden).toBe(false);
+    expect($('.title').textContent).toBe('Sunrise Nutrition');
+    expect($('.messages').textContent).toContain('Hi! Ask me anything about Sunrise Nutrition.');
+  });
+
+  it('shows "Thinking…", then the answer with its engine pill and explanation', async () => {
+    let finish!: (reply: PanelReply) => void;
+    const { $, shadow } = mount({ ask: () => new Promise((resolve) => (finish = resolve)) });
+    $<HTMLButtonElement>('.launcher').click();
+    type($('textarea'), 'Do you offer free shipping?');
+    $<HTMLFormElement>('form').requestSubmit();
+
+    expect($('.thinking').textContent).toBe(WIDGET_TEXT.thinking);
+    finish({ text: 'Yes, shipping is free on orders over $50.', engine: 'cloud' });
+    await vi.waitFor(() => expect(shadow.querySelector('.thinking')).toBeNull());
+
+    expect($('.messages').textContent).toContain('Yes, shipping is free on orders over $50.');
+    const pill = $<HTMLButtonElement>('.pill');
+    expect(pill.textContent).toBe('Cloud');
+    expect(pill.title).toBe(ENGINE_LABELS.cloud.explanation);
+    expect($('.pill-note').textContent).toBe("Ran on Google's cloud AI");
+    pill.click();
+    expect(pill.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each([
+    ['device', 'On this device', "Ran on your device's built-in AI — free for this shop"],
+    ['basic', 'Basic mode', "AI isn't available right now — here are the closest answers from this shop"],
+  ] as const)('labels a %s answer "%s"', async (engine, label, explanation) => {
+    const { $, shadow } = mount({ ask: async () => ({ text: 'An answer.', engine }) });
+    type($('textarea'), 'Hello?');
+    $<HTMLFormElement>('form').requestSubmit();
+    await vi.waitFor(() => expect(shadow.querySelector('.pill')).not.toBeNull());
+    expect($('.pill').textContent).toBe(label);
+    expect($('.pill-note').textContent).toBe(explanation);
+  });
+
+  it('keeps the conversation through close and reopen, and passes it as history', async () => {
+    const { $, ask, shadow } = mount();
+    $<HTMLButtonElement>('.launcher').click();
+    type($('textarea'), 'First question?');
+    $<HTMLFormElement>('form').requestSubmit();
+    await vi.waitFor(() => expect(shadow.querySelectorAll('.pill')).toHaveLength(1));
+
+    $<HTMLButtonElement>('.close').click();
+    expect($<HTMLElement>('.panel').hidden).toBe(true);
+    $<HTMLButtonElement>('.launcher').click();
+    expect($('.messages').textContent).toContain('First question?');
+    expect($('.messages').textContent).toContain('Shipping is free over $50.');
+
+    type($('textarea'), 'Second?');
+    $<HTMLFormElement>('form').requestSubmit();
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(ask.mock.calls[1]).toEqual([
+      'Second?',
+      [
+        { role: 'visitor', text: 'First question?' },
+        { role: 'helper', text: 'Shipping is free over $50.' },
+      ],
+    ]);
+  });
+
+  it('holds the input to 500 characters with a counter', () => {
+    const { $, ask } = mount();
+    const input = $<HTMLTextAreaElement>('textarea');
+    expect(input.maxLength).toBe(500);
+    expect($('.counter').textContent).toBe('0/500');
+
+    type(input, 'x'.repeat(500));
+    expect($('.counter').textContent).toBe('500/500');
+    expect($('.counter').classList.contains('at-limit')).toBe(true);
+
+    type(input, 'x'.repeat(501));
+    expect($<HTMLButtonElement>('.send').disabled).toBe(true);
+    $<HTMLFormElement>('form').requestSubmit();
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('shows text with markup in it as text', async () => {
+    const { $, shadow } = mount({ ask: async () => ({ text: '<img src=x onerror=alert(1)>', engine: 'basic' }) });
+    type($('textarea'), '<b>hi</b>');
+    $<HTMLFormElement>('form').requestSubmit();
+    await vi.waitFor(() => expect(shadow.querySelector('.pill')).not.toBeNull());
+    expect(shadow.querySelector('img, b')).toBeNull();
+    expect($('.messages').textContent).toContain('<img src=x onerror=alert(1)>');
+  });
+});
+
+describe('style isolation', () => {
+  it('adds no style to the page, and resets everything the page could pass down', () => {
+    const pageStyle = document.createElement('style');
+    pageStyle.dataset.test = '';
+    pageStyle.textContent = 'button { background: red; text-transform: uppercase; } div { font-family: Georgia; }';
+    document.head.append(pageStyle);
+    const before = document.querySelectorAll('style, link[rel="stylesheet"]').length;
+
+    const { shadow } = mount();
+
+    expect(document.querySelectorAll('style, link[rel="stylesheet"]')).toHaveLength(before);
+    const css = shadow.querySelector('style')!.textContent ?? '';
+    expect(css).toContain(':host { all: initial; }');
+    expect(css).toContain('font: 16px/1.5 system-ui');
+    expect(css).toContain('text-transform: none');
+  });
+
+  it('uses the store accent with readable text on it', () => {
+    const css = mount({ accentColor: '#112233' }).shadow.querySelector('style')!.textContent ?? '';
+    expect(css).toContain('--accent: #112233');
+    expect(css).toContain('--on-accent: #FFFFFF');
+  });
+});

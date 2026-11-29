@@ -3,13 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sunrise Nutrition</title>
+    <title>Sunrise Nutrition — Supplements in Springfield</title>
+    <style>
+      /* The shop's own page styles. They are deliberately broad (every button,
+         div and paragraph) to show they do not reach the chat widget. */
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Georgia, 'Times New Roman', serif; color: #3b2a1a; background: #fff8ef; line-height: 1.6; }
+      header { background: #f4a261; color: #3b2a1a; padding: 32px 24px; text-align: center; }
+      header h1 { margin: 0; font-size: 2.4rem; letter-spacing: 1px; }
+      header p { margin: 8px 0 0; font-style: italic; }
+      main { max-width: 960px; margin: 0 auto; padding: 24px; }
+      h2 { color: #c2552b; border-bottom: 2px dashed #e9c46a; padding-bottom: 4px; }
+      .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+      .products li { background: #ffffff; border: 2px solid #e9c46a; border-radius: 4px; padding: 16px; }
+      .products strong { display: block; font-size: 1.1rem; }
+      .price { color: #2a9d8f; font-weight: bold; }
+      .soldout { color: #b00020; text-transform: uppercase; font-size: 0.8rem; }
+      button { background: #c2552b; color: #fff; border: 3px solid #3b2a1a; padding: 10px 18px; font-size: 18px; text-transform: uppercase; }
+      footer { text-align: center; padding: 24px; color: #7a5c3e; font-size: 0.9rem; }
+    </style>
   </head>
   <body>
-    <main>
+    <header>
       <h1>Sunrise Nutrition</h1>
-      <p>Supplements and nutrition for every day.</p>
+      <p>Supplements and nutrition for every day — 123 Main St, Springfield</p>
+    </header>
+    <main>
+      <h2>Our products</h2>
+      <ul class="products">
+        <li><strong>Whey Protein Vanilla</strong><span class="price">$39.99</span></li>
+        <li><strong>Creatine Monohydrate</strong><span class="price">$24.99</span></li>
+        <li><strong>Berry Blast Pre-Workout</strong><span class="price">$34.99</span> <span class="soldout">Out of stock</span></li>
+        <li><strong>Daily Multivitamin</strong><span class="price">$19.99</span></li>
+      </ul>
+
+      <h2>Shipping and returns</h2>
+      <p>Shipping is free on orders over $50. Unopened items can be returned within 30 days for a full refund.</p>
+      <p>Join our loyalty program: earn 1 point per dollar and get $5 off for every 100 points.</p>
+
+      <h2>Visit us</h2>
+      <p>Mon–Sat 9am–7pm, Sun 11am–5pm · (555) 010-0199 · hello@sunrisenutrition.test</p>
+      <p><button type="button">Shop now</button></p>
+      <p>Questions? Tap the chat button in the corner.</p>
     </main>
-    <script vite-ignore src="/widget.js" async></script>
+    <footer>© Sunrise Nutrition · a fictional demo shop for Shop Helper</footer>
+    <script vite-ignore src="/widget.js" data-store-id="EyL3dPjuqQy0fLYD2X92" async></script>
   </body>
 </html>
