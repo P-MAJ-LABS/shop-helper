@@ -5,7 +5,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 **Definitions** — *Importers*: distinct non-test files outside the module that import it (static or dynamic). *Size*: S <250 · M <1k · L <3k · XL ≥3k non-test code lines (comments and blank lines are free). *Oversized*: non-test files over 400 code lines, and functions (`file#function`) over 100 of their own.
 
-**Totals:** 5 modules · 4 with no importer · 14 non-test source files · 0 loose files at the source root · 0 oversized · 0 nearing the size cap · 0 names exported from more than one file.
+**Totals:** 5 modules · 4 with no importer · 23 non-test source files · 0 loose files at the source root · 0 oversized · 0 nearing the size cap · 0 names exported from more than one file.
 
 ## Modules
 
@@ -14,7 +14,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 | `src/firebase/` | 3 | 5 | S |  |
 | `src/config/` | 0 | 1 | S |  |
 | `src/dashboard/` | 0 | 4 | S |  |
-| `src/shared/` | 0 | 1 | S |  |
+| `src/shared/` | 0 | 10 | M |  |
 | `src/widget/` | 0 | 3 | S |  |
 
 ## Module dependencies

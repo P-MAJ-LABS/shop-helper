@@ -43,6 +43,12 @@ export interface StoreProfile {
   greeting: string;
 }
 
+/** One message of a visitor's conversation with the helper. */
+export interface ChatTurn {
+  role: 'visitor' | 'helper';
+  text: string;
+}
+
 /** What a logged question is tagged with. */
 export interface QuestionTags {
   topic: Topic;
