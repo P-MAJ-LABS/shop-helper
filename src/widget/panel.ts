@@ -190,7 +190,11 @@ export function createWidgetPanel(page: Document, options: PanelOptions): Widget
   parts.panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') close();
   });
-  parts.input.addEventListener('input', refresh);
+  parts.input.addEventListener('input', () => {
+    // maxlength stops typing, but a value set by script (autofill, extensions) skips it.
+    if (parts.input.value.length > options.maxChars) parts.input.value = parts.input.value.slice(0, options.maxChars);
+    refresh();
+  });
   parts.input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();

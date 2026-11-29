@@ -113,10 +113,23 @@ describe('the chat button and panel', () => {
     expect($('.counter').textContent).toBe('500/500');
     expect($('.counter').classList.contains('at-limit')).toBe(true);
 
-    type(input, 'x'.repeat(501));
-    expect($<HTMLButtonElement>('.send').disabled).toBe(true);
+    input.value = 'x'.repeat(501);
     $<HTMLFormElement>('form').requestSubmit();
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('cuts a 520-character paste to 500 and never sends more than 500', async () => {
+    const ask = vi.fn<PanelOptions['ask']>(async () => ({ text: 'Thanks.', engine: 'device' }));
+    const { $ } = mount({ ask });
+    const input = $<HTMLTextAreaElement>('textarea');
+
+    type(input, 'y'.repeat(520));
+
+    expect(input.value).toHaveLength(500);
+    expect($('.counter').textContent).toBe('500/500');
+    $<HTMLFormElement>('form').requestSubmit();
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    expect(ask.mock.calls[0][0]).toHaveLength(500);
   });
 
   it('shows text with markup in it as text', async () => {
