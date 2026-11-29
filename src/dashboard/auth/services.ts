@@ -34,6 +34,10 @@ export interface DashboardServices {
    * gives the function that takes it away.
    */
   mountPreview(container: HTMLElement, storeId: string, search: string): () => void;
+  /** How many cloud answers the store has used in the current UTC month. */
+  loadCloudAnswersUsed(storeId: string): Promise<number>;
+  /** Saves a monthly cloud budget `parseBudget` accepted (a whole number 0–100000). */
+  saveMonthlyBudget(storeId: string, monthlyCloudBudget: number): Promise<void>;
 }
 
 /** An error as words for the owner. */

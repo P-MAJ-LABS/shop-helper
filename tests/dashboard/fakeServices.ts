@@ -14,12 +14,16 @@ export interface FakeServices extends DashboardServices {
   /** Signs the owner in or out, as the Auth state listener would report it. */
   setOwner(owner: Owner | null): void;
   saveProfile: ReturnType<typeof vi.fn<(storeId: string, profile: StoreProfile) => Promise<void>>>;
+  /** This month's cloud answers used, per store ID; a store not listed has used none. */
+  usage: Map<string, number>;
+  saveMonthlyBudget: ReturnType<typeof vi.fn<(storeId: string, monthlyCloudBudget: number) => Promise<void>>>;
 }
 
 export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: string | null } = {}): FakeServices {
   const listeners = new Set<(owner: Owner | null) => void>();
   let owner: Owner | null = options.signedInAs ? { uid: options.signedInAs } : null;
   const stores = new Map<string, Store>();
+  const usage = new Map<string, number>();
   const setOwner = (next: Owner | null) => {
     owner = next;
     for (const listener of listeners) listener(owner);
@@ -28,6 +32,7 @@ export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: str
   return {
     emulatorMode: options.emulatorMode ?? false,
     stores,
+    usage,
     setOwner,
     watchOwner(listener) {
       listeners.add(listener);
@@ -50,6 +55,12 @@ export function fakeServices(options: { emulatorMode?: boolean; signedInAs?: str
       const store = stores.get(storeId);
       if (!store) throw new Error(`no store ${storeId}`);
       stores.set(storeId, { ...store, profile: structuredClone(profile) });
+    }),
+    loadCloudAnswersUsed: vi.fn(async (storeId: string) => usage.get(storeId) ?? 0),
+    saveMonthlyBudget: vi.fn(async (storeId: string, monthlyCloudBudget: number) => {
+      const store = stores.get(storeId);
+      if (!store) throw new Error(`no store ${storeId}`);
+      stores.set(storeId, { ...store, monthlyCloudBudget });
     }),
   };
 }
