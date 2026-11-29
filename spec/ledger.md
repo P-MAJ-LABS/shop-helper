@@ -181,3 +181,28 @@ Owner must do or decide:
 - Walk through the finished app.
 
 Spec docs to update: architecture.md (Auth: rules now enforce one store per owner) and the question createdAt rule (now server time).
+
+## After the run, 2026-11-29 ~7:50 AM (build lead)
+
+Fixed the three high/critical findings the finish checks had no time for (commit 8dd07dc):
+- A JSON reply with an empty or missing `answer` now gives no text, so the router falls back to
+  basic mode with "The AI couldn't answer just now." instead of showing raw JSON
+  (src/shared/parseAnswer.ts).
+- Basic mode logs `answered` only when the best FAQ entry holds every meaningful word of the
+  question; a single shared word ("free trial" vs free shipping) is shown but logged unanswered
+  (src/shared/faqMatch.ts).
+- The owner's store is read from the server only (getDocFromServer / getDocsFromServer), so an
+  offline dashboard fails visibly instead of queueing a second empty store (src/data/owner.ts).
+Tests for the first two fail on the old code. The offline test passes on both old and new code
+in the emulator test setup, so the offline fix rests on the SDK's documented behaviour, not a
+failing test.
+
+Checks: `npm run check` exit 0, `npm test` 39 files / 1002 tests passed, `npm run build` exit 0.
+
+Full sealed suite judged on the final app: 12 of 13 pass (01-08, 10-13). 09 fails at step 8:
+the judge clicked the ashwagandha "Add as FAQ" row, not the student-discounts row, though each
+row's link has its own text, aria-label and href (src/dashboard/insights/InsightsView.tsx:75);
+a hand walk prefilled and saved the right question. Treated as a judge-driver gap.
+Notes from passing scenarios: 08 saw no "Copied" after Copy; 11 typed the second question but
+the trace shows no send; 12 flags a narrow Budget progress bar; 13 notes the header truncates
+the store name at 360px and the sticky Save bar overlaps content.
