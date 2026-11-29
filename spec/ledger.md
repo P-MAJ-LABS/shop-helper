@@ -34,9 +34,9 @@ caps (constitution 12) and the README contents (done-list 16).
 | 1 | Project skeleton | trunk | green | 0 | commit 875e2a3; skeptic found no break |
 | 2 | Shared store logic | trunk | green | 1 | skeptic found no break; 449 tests pass |
 | 3 | Firestore rules and data layer | trunk | green | 2 | commit dc93d74; skeptic did not run (rate limit), recheck at the finish gates |
-| 4 | AI adapter, router and twin | trunk | pending | 3 | with 6 |
+| 4 | AI adapter, router and twin | trunk | green | 3 | accepted after 3 rounds; twin follow-up below |
 | 5 | Widget, demo shop and seed | leaf | pending | 4 | |
-| 6 | Sign-in, dashboard shell and Store editor | leaf | pending | 3 | with 4 |
+| 6 | Sign-in, dashboard shell and Store editor | leaf | parked | 3 | app works by the worker's runs; judge driver cannot pass scenario 7 |
 | 7 | Embed page | leaf | pending | 5 | with 9 |
 | 8 | Insights and delete the log | leaf | pending | 6 | |
 | 9 | Budget page | leaf | pending | 5 | with 7 |
@@ -79,7 +79,15 @@ Status: pending | in-flight | green | parked | failed
 - 2026-11-28 chunks 4 and 6: first attempts were cut off by an Anthropic rate limit (429)
   with no report; each sent to a fresh worker.
 
+- 2026-11-28: build switched from Fable to Opus 5.5 after the Fable credits ran out.
+- 2026-11-28 chunk 4: accepted with the twin's word-overlap limit as a follow-up (the
+  rule is scoped, every spec and scenario example works, 78 tests pass).
+
 ## Follow-ups (not blocking)
+
+- Twin: "Do you sell/have X" for an unlisted product whose name shares a word with an FAQ
+  question or a policy keyword ("workout program", "shipping boxes", "delivery drones")
+  gets that answer instead of missingProduct. Dev/demo stand-in only.
 
 - Stopping `npm run dev:all` on Windows can leave the emulators and dev server alive on
   port 5173; the next start then fails with "Port 5173 is already in use".
@@ -91,6 +99,13 @@ Status: pending | in-flight | green | parked | failed
   port 8080. It belongs to another project and was left alone.
 
 ## Parked for the owner
+
+- Chunk 6 / scenario judging: the judge's driver takes one action per scenario step
+  (LAX `src/auto-build/scenario-scorer/driver.ts`), but most sealed scenarios put several
+  actions in one step. Scenario 7 stalled twice at the sign-in page for that reason while
+  the worker reached the Store editor on three real runs. Fix the driver (LAX change,
+  developer mode) or split the steps in the sealed files (owner only). Chunks 7, 8, 9
+  and 10 wait on chunk 6.
 
 - Default accent: white on `#2E8B57` is about 4.25:1, under design.md's 4.5:1, so the
   widget shows near-black text on the default accent. Keep that, or darken the default
