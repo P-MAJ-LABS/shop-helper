@@ -123,3 +123,20 @@ Status: pending | in-flight | green | parked | failed
   (glob, read, grep, then shell ls, cat, grep) were all blocked by the security layer;
   no file names or content came back.
 - Judge probe: not run yet (the app cannot start until chunk 1 lands).
+
+
+## Build run, 2026-11-29 06:57 UTC (written by the build lead)
+
+Run ended 2026-11-29 12:56 AM at chunk 5. Nothing new landed this run; chunks 1-4 landed in earlier runs (skeleton, shared store logic, Firestore rules and data layer, AI adapter/router/twin).
+
+Set aside, work kept on branches:
+- Chunk 5 (widget, demo shop, seed), branch autobuild/c5: 843 tests and npm run check pass; the worker saw /demo/ load as Sunrise Nutrition with the right greeting, green button and style isolation. Fixed a real seed bug (parallel deletes ran out of sockets on Windows and could leave extra questions). Scenarios 1, 2, 4, 5, 6 fail because the judge's page snapshot (body.innerText and $$eval of inputs/buttons) does not enter the widget's Shadow DOM, so it never sees answers, the greeting or the "Close chat" button. Its piercing getByText checks did confirm the On this device, Cloud and Basic mode labels.
+- Chunk 6 (sign-in, dashboard shell, Store editor), branch autobuild/c6-2: check and tests pass; the worker walked scenario 7 by hand and every criterion held. The judge now passes steps 1-4 but cannot credit 5-10, because after a click or fill a step's outcome holds only "clicked X; now at <url>", never the page text.
+
+Not started, waiting on 5 and 6: chunks 7, 8, 9, then 10.
+
+Owner action needed: change LAX's src/auto-build/scenario-scorer/driver.ts so (1) the snapshot reads text and controls (with aria-labels) inside open shadow roots, and (2) each step's outcome carries the visible page text after its actions. Or turn on developer mode so the lead can. Then rebuild and restart LAX and resume the build; chunks 5 and 6 are judged again from their branches.
+
+Still parked: the default accent (keep #2E8B57 with near-black text, or darken to about #2A7F50 so white passes); the Firebase Hosting deploy for the judges' link; the demo video and making the repo public.
+
+Follow-ups: the twin's word-overlap limit (chunk 4); chunk 3 was never reviewed by a skeptic (rate limit), so recheck at the finish gates; stopping dev:all on Windows can leave emulators on port 5173; a Firestore emulator from another project (PID 9580) holds port 8080.
