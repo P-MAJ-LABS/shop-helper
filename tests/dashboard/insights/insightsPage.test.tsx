@@ -6,6 +6,7 @@ import { App } from '../../../src/dashboard/App';
 import type { LoggedQuestion } from '../../../src/data/questionEntry';
 import { emptyStoreProfile } from '../../../src/shared/storeSchema';
 import type { Engine, Topic } from '../../../src/shared/types';
+import { DEMO_QUESTIONS } from '../../../scripts/seed-demo.mjs';
 import { fakeServices, type FakeServices } from '../fakeServices';
 
 beforeEach(() => {
@@ -87,6 +88,62 @@ describe('the Insights page', () => {
     await screen.findByRole('form', { name: 'Store info' });
     const questions = screen.getAllByDisplayValue('Do you offer student discounts?');
     expect(questions).toHaveLength(1);
+  });
+
+  describe('with the seeded demo log in its seeded order (ashwagandha newest)', () => {
+    function withSeededLog(services: FakeServices) {
+      const now = Date.now();
+      services.questions.set(
+        'store-1',
+        DEMO_QUESTIONS.map((entry, index) => ({
+          id: `seed${index}`,
+          question: entry.question,
+          tags: { topic: entry.topic as Topic, products: entry.products, missingProduct: entry.missingProduct },
+          answered: entry.answered,
+          engine: entry.engine as Engine,
+          createdAt: new Date(now - (index + 1) * 3600 * 1000),
+        })),
+      );
+    }
+
+    it('gives each "Add as FAQ" link its own name and its own target', async () => {
+      const services = fakeServices({ signedInAs: 'owner-1' });
+      withSeededLog(services);
+      render(<App services={services} />);
+      const region = await screen.findByRole('region', { name: "Couldn't answer" });
+      const rows = within(region).getAllByRole('listitem');
+      const links = rows.map((row) => within(row).getByRole('link', { name: /Add as FAQ/ }));
+      const names = links.map((link) => link.getAttribute('aria-label') ?? link.textContent ?? '');
+      const hrefs = links.map((link) => link.getAttribute('href') ?? '');
+      expect(links).toHaveLength(3);
+      expect(new Set(names).size).toBe(3);
+      expect(new Set(hrefs).size).toBe(3);
+      rows.forEach((row, index) => {
+        const question = row.querySelector('.unanswered-text')?.textContent ?? '';
+        expect(names[index]).toBe(`Add as FAQ: ${question}`);
+        expect(hrefs[index]).toContain(encodeURIComponent(question));
+        expect(new URLSearchParams(hrefs[index].split('?')[1]).get('faq')).toBe(question);
+      });
+    });
+
+    for (const question of ['Do you offer student discounts?', 'Do you sell ashwagandha?', 'Do you carry magnesium glycinate?']) {
+      it(`"Add as FAQ: ${question}" pre-fills exactly that question`, async () => {
+        const services = fakeServices({ signedInAs: 'owner-1' });
+        withSeededLog(services);
+        const user = userEvent.setup();
+        render(<App services={services} />);
+        const region = await screen.findByRole('region', { name: "Couldn't answer" });
+        const rows = within(region).getAllByRole('listitem');
+        expect(rows.map((row) => row.querySelector('.unanswered-text')?.textContent)).toEqual([
+          'Do you sell ashwagandha?',
+          'Do you carry magnesium glycinate?',
+          'Do you offer student discounts?',
+        ]);
+        await user.click(within(region).getByRole('link', { name: `Add as FAQ: ${question}` }));
+        await screen.findByRole('form', { name: 'Store info' });
+        expect(screen.getAllByDisplayValue(question)).toHaveLength(1);
+      });
+    }
   });
 
   describe('every "Couldn\'t answer" row opens a FAQ for its own question', () => {
