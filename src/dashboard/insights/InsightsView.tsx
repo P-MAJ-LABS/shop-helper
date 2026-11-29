@@ -70,13 +70,14 @@ function Unanswered({ insights }: { insights: Insights }) {
       ) : (
         <ul className="unanswered-list">
           {insights.unanswered.map((entry) => (
-            <li key={entry.question} className="unanswered-row">
-              <span className="unanswered-text">{entry.question}</span>
-              <span className="unanswered-count" aria-label={`Asked ${entry.count} ${entry.count === 1 ? 'time' : 'times'}`}>
-                ×{entry.count}
-              </span>
-              <a className="button button-secondary" href={addFaqHash(entry.question)} aria-label={`Add as FAQ: ${entry.question}`}>
-                Add as FAQ
+            <li key={entry.question}>
+              {/* The whole row is the link, so a click on the question itself can never land on a neighbour's action. */}
+              <a className="unanswered-row" href={addFaqHash(entry.question)} aria-label={`Add as FAQ: ${entry.question}`}>
+                <span className="unanswered-text">{entry.question}</span>
+                <span className="unanswered-count" aria-label={`Asked ${entry.count} ${entry.count === 1 ? 'time' : 'times'}`}>
+                  ×{entry.count}
+                </span>
+                <span className="button button-secondary">Add as FAQ</span>
               </a>
             </li>
           ))}
