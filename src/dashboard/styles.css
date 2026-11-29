@@ -471,6 +471,13 @@ body {
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.unanswered-row:hover .unanswered-text,
+.unanswered-row:focus-visible .unanswered-text {
+  text-decoration: underline;
 }
 
 .unanswered-text {

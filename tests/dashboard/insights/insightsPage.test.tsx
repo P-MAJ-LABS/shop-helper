@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../../src/dashboard/App';
 import type { LoggedQuestion } from '../../../src/data/questionEntry';
+import { emptyStoreProfile } from '../../../src/shared/storeSchema';
 import type { Engine, Topic } from '../../../src/shared/types';
 import { fakeServices, type FakeServices } from '../fakeServices';
 
@@ -86,6 +87,67 @@ describe('the Insights page', () => {
     await screen.findByRole('form', { name: 'Store info' });
     const questions = screen.getAllByDisplayValue('Do you offer student discounts?');
     expect(questions).toHaveLength(1);
+  });
+
+  describe('every "Couldn\'t answer" row opens a FAQ for its own question', () => {
+    const tricky = [
+      'Do you offer student discounts?',
+      'Do you sell ashwagandha?',
+      'Do you carry magnesium glycinate?',
+      'Fish oil & krill oil: which is better?',
+      'Is 100% whey + creatine OK? #gains',
+      'Café "Größe" – ¿tienen proteína?',
+      'a=b&faq=Do you sell ashwagandha?',
+      `${'Why '.repeat(60)}?`,
+    ];
+
+    function withUnanswered(services: FakeServices) {
+      services.questions.set('store-1', tricky.map((question) => logged(question, 'other', 'device', false)));
+    }
+
+    for (const question of tricky) {
+      it(`clicking anywhere on the row for "${question.slice(0, 40)}" pre-fills exactly that question`, async () => {
+        const services = fakeServices({ signedInAs: 'owner-1' });
+        withUnanswered(services);
+        const user = userEvent.setup();
+        render(<App services={services} />);
+        const region = await screen.findByRole('region', { name: "Couldn't answer" });
+        const row = within(region)
+          .getAllByRole('listitem')
+          .find((item) => item.querySelector('.unanswered-text')?.textContent === question);
+        expect(row).toBeTruthy();
+        // One link per row, named for that row's question, and nothing else in the row is clickable.
+        const links = within(row as HTMLElement).getAllByRole('link');
+        expect(links).toHaveLength(1);
+        expect(links[0].getAttribute('aria-label')).toBe(`Add as FAQ: ${question}`);
+
+        await user.click(within(row as HTMLElement).getByText(question));
+        await screen.findByRole('form', { name: 'Store info' });
+        const added = screen.getAllByDisplayValue(question);
+        expect(added).toHaveLength(1);
+        for (const other of tricky.filter((candidate) => candidate !== question)) {
+          expect(screen.queryAllByDisplayValue(other)).toHaveLength(0);
+        }
+      });
+    }
+
+    it('saves the pre-filled question with the answer the owner types', async () => {
+      const services = fakeServices({ signedInAs: 'owner-1' });
+      withDemoLog(services);
+      // A store that already saves: a name and a contact, as the seeded demo store has.
+      const profile = { ...emptyStoreProfile(), name: 'Sunrise Supplements', contact: { phone: '555-0100', email: '', address: '' } };
+      services.stores.set('store-1', { id: 'store-1', ownerUid: 'owner-1', profile, monthlyCloudBudget: 300 });
+      const user = userEvent.setup();
+      render(<App services={services} />);
+      await user.click(await screen.findByRole('link', { name: 'Add as FAQ: Do you offer student discounts?' }));
+      const question = await screen.findByDisplayValue('Do you offer student discounts?');
+      const faq = question.closest('[role="group"]') as HTMLElement;
+      await user.type(within(faq).getByRole('textbox', { name: /answer/ }), 'Yes, 10% off with a student ID.');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await screen.findByText('Saved');
+      const saved = services.saveProfile.mock.calls.at(-1)?.[1];
+      expect(saved?.faqs.at(-1)).toEqual({ question: 'Do you offer student discounts?', answer: 'Yes, 10% off with a student ID.' });
+    });
   });
 
   it('shows the explaining empty state for an empty log', async () => {
