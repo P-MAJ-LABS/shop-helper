@@ -32,7 +32,7 @@ caps (constitution 12) and the README contents (done-list 16).
 | # | Name | Kind | Status | Wave | Notes |
 |---|---|---|---|---|---|
 | 1 | Project skeleton | trunk | green | 0 | commit 875e2a3; skeptic found no break |
-| 2 | Shared store logic | trunk | pending | 1 | |
+| 2 | Shared store logic | trunk | green | 1 | skeptic found no break; 449 tests pass |
 | 3 | Firestore rules and data layer | trunk | pending | 2 | |
 | 4 | AI adapter, router and twin | trunk | pending | 3 | with 6 |
 | 5 | Widget, demo shop and seed | leaf | pending | 4 | |
@@ -62,6 +62,13 @@ Status: pending | in-flight | green | parked | failed
 - 2026-11-28: the build was interrupted by two app restarts during chunk 1 and resumed
   from the work left in the worktree each time.
 
+- 2026-11-28 chunk 2: field limits the spec left open, set in `src/shared/storeSchema.ts`
+  and binding on the rules in chunk 3: name 60, description 300, hours 200, phone 30,
+  email 100, address 200, 30 products (name 60, price 30, description 200), 30 FAQs
+  (question 500, answer 400), each policy 600, greeting 150. A colour is `#RRGGBB` only.
+- 2026-11-28 chunk 2: added `src/shared/words.ts` (the word splitter tagging and FAQ
+  matching share) and a `ChatTurn` type; the prompt carries the last 6 messages.
+
 ## Follow-ups (not blocking)
 
 - Stopping `npm run dev:all` on Windows can leave the emulators and dev server alive on
@@ -75,6 +82,9 @@ Status: pending | in-flight | green | parked | failed
 
 ## Parked for the owner
 
+- Default accent: white on `#2E8B57` is about 4.25:1, under design.md's 4.5:1, so the
+  widget shows near-black text on the default accent. Keep that, or darken the default
+  green to about `#2A7F50` so white passes? (Asked 2026-11-28; near-black until answered.)
 - Deploy to Firebase Hosting for the judges' link (asked before submission).
 - Record the demo video; make the GitHub repo public.
 
