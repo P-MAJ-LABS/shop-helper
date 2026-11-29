@@ -142,3 +142,20 @@ Owner action needed: change LAX's src/auto-build/scenario-scorer/driver.ts so (1
 Still parked: the default accent (keep #2E8B57 with near-black text, or darken to about #2A7F50 so white passes); the Firebase Hosting deploy for the judges' link; the demo video and making the repo public.
 
 Follow-ups: the twin's word-overlap limit (chunk 4); chunk 3 was never reviewed by a skeptic (rate limit), so recheck at the finish gates; stopping dev:all on Windows can leave emulators on port 5173; a Firestore emulator from another project (PID 9580) holds port 8080.
+
+
+## Build run, 2026-11-29 09:39 UTC (written by the build lead)
+
+Run ended 2026-11-29 ~3:35 AM before chunk 10 was dispatched. Integration re-gate after the phase D fix: `npm run check` exited 1 on lint; typecheck passed. Chunks 1-9 had landed in earlier runs (master 70cde22); nothing new landed this run.
+
+What broke the gate: the phase D fix (Embed page Copy falls back to select-and-copy when the Clipboard API rejects, and the snippet shows as visible page text) sits uncommitted in the main checkout: src/dashboard/pages/EmbedPage.tsx, src/dashboard/styles.css, tests/dashboard/embed/embedPage.test.tsx. Two lint errors, both trivial:
+- src/dashboard/pages/EmbedPage.tsx:37 `let copied = false;` is immediately overwritten (no-useless-assignment). Declare it without the initial value, or return the execCommand result directly.
+- tests/dashboard/embed/embedPage.test.tsx:19 the `_command` parameter of the execCommand stub is unused (@typescript-eslint/no-unused-vars). Drop the parameter.
+
+Next run: fix those two lines, run `npm run check` and `npm test`, rescore phase D (scenarios 8 and 11), then build chunk 10 (README, phone width, design pass), then the finish gates.
+
+Recorded during the build (spec/build-state.md): when the Embed live preview cannot start, the frame shows a sentence saying so and what to try, never only a console error.
+
+Owner items unchanged: Firebase Hosting deploy for the judges' link, the demo video, making the repo public. The default accent was decided by the build (#2E8B57 with near-black text); the owner can change it at the walkthrough.
+
+Follow-ups: the twin's word-overlap limit (chunk 4); chunk 3 never had a skeptic review (rate limit), so recheck at the finish gates; stopping dev:all on Windows can leave emulators on port 5173; a Firestore emulator from another project (PID 9580) holds port 8080.
