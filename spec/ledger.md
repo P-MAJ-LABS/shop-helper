@@ -48,6 +48,10 @@ Status: pending | in-flight | green | parked | failed
 
 - 2026-11-28: fresh repo in `apps/shop-helper-claude`; no code from earlier attempts is reused.
 - 2026-11-28: license is Apache 2.0 (the contest rules prefer it).
+- 2026-11-29: default accent keeps `#2E8B57` with near-black text on it. White on that green
+  is about 4.25:1, under design.md's 4.5:1; near-black meets the rule and keeps the colour
+  the owner chose. A design choice inside the spec, made by the build (owner's rule,
+  2026-11-29); the owner can change it at the walkthrough.
 - 2026-11-28: spec clarified, not changed in scope: exact demo seed data (done-list 14),
   the one-command local run, hash routes and emulator redirect sign-in (architecture.md
   "Local run"), and the contest-ready repo item (done-list 16).
@@ -106,9 +110,6 @@ Status: pending | in-flight | green | parked | failed
 
 
 
-- Default accent: white on `#2E8B57` is about 4.25:1, under design.md's 4.5:1, so the
-  widget shows near-black text on the default accent. Keep that, or darken the default
-  green to about `#2A7F50` so white passes? (Asked 2026-11-28; near-black until answered.)
 - Deploy to Firebase Hosting for the judges' link (asked before submission).
 - Record the demo video; make the GitHub repo public.
 
