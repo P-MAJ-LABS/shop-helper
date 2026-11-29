@@ -33,7 +33,7 @@ caps (constitution 12) and the README contents (done-list 16).
 |---|---|---|---|---|---|
 | 1 | Project skeleton | trunk | green | 0 | commit 875e2a3; skeptic found no break |
 | 2 | Shared store logic | trunk | green | 1 | skeptic found no break; 449 tests pass |
-| 3 | Firestore rules and data layer | trunk | pending | 2 | |
+| 3 | Firestore rules and data layer | trunk | green | 2 | commit dc93d74; skeptic did not run (rate limit), recheck at the finish gates |
 | 4 | AI adapter, router and twin | trunk | pending | 3 | with 6 |
 | 5 | Widget, demo shop and seed | leaf | pending | 4 | |
 | 6 | Sign-in, dashboard shell and Store editor | leaf | pending | 3 | with 4 |
@@ -68,6 +68,16 @@ Status: pending | in-flight | green | parked | failed
   (question 500, answer 400), each policy 600, greeting 150. A colour is `#RRGGBB` only.
 - 2026-11-28 chunk 2: added `src/shared/words.ts` (the word splitter tagging and FAQ
   matching share) and a `ChatTurn` type; the prompt carries the last 6 messages.
+
+- 2026-11-28 chunk 3: products and FAQs are stored as one list per field
+  (`products: {name[], price[], description[], inStock[]}`, `faqs: {question[], answer[]}`)
+  so the rules can check 30 rows within Firestore's 1000-expression limit;
+  `src/data/storeDocument.ts` converts to rows. The chunk 5 seed must write this shape.
+- 2026-11-28 chunk 3: a question's `createdAt` comes from the visitor's clock, held by the
+  rules to within one day of server time; `vitest` runs test files one at a time because
+  the Firestore emulator dropped queries under parallel writes.
+- 2026-11-28 chunks 4 and 6: first attempts were cut off by an Anthropic rate limit (429)
+  with no report; each sent to a fresh worker.
 
 ## Follow-ups (not blocking)
 
