@@ -96,12 +96,22 @@ describe('aggregateInsights', () => {
       { label: 'ashwagandha', count: 3 },
       { label: 'magnesium glycinate', count: 1 },
     ]);
-    expect(insights.unanswered.map((q) => q.question)).toEqual([
-      'Do you offer student discounts?',
-      'Do you carry magnesium glycinate?',
-      'Do you sell ashwagandha?',
-      'Do you sell ashwagandha?',
-      'Do you sell ashwagandha?',
+    expect(insights.unanswered.map((q) => [q.question, q.count])).toEqual([
+      ['Do you offer student discounts?', 1],
+      ['Do you carry magnesium glycinate?', 1],
+      ['Do you sell ashwagandha?', 3],
+    ]);
+  });
+
+  it('groups unanswered questions case- and punctuation-insensitively, showing the latest wording', () => {
+    const older = entry('do you sell ASHWAGANDHA', { answered: false, daysAgo: 3 });
+    const other = entry('Do you have kale?', { answered: false, daysAgo: 2 });
+    const newest = entry('Do you sell ashwagandha?!', { answered: false, daysAgo: 1 });
+    const answered = entry('Do you sell ashwagandha', { answered: true, daysAgo: 0.5 });
+    const { unanswered } = aggregateInsights([older, answered, other, newest], NOW);
+    expect(unanswered).toEqual([
+      { question: 'Do you sell ashwagandha?!', count: 2, lastAskedAt: newest.createdAt },
+      { question: 'Do you have kale?', count: 1, lastAskedAt: other.createdAt },
     ]);
   });
 
@@ -127,8 +137,10 @@ describe('aggregateInsights', () => {
     ]);
   });
 
-  it('lists only the latest 20 unanswered, newest first', () => {
+  it('lists only the latest 20 unanswered groups, newest first', () => {
     const log = Array.from({ length: 25 }, (_, i) => entry(`Unanswered ${i}`, { answered: false }));
+    // Repeats of one question are one row, not twenty.
+    for (let i = 0; i < 5; i += 1) log.push(entry('Unanswered 24', { answered: false, daysAgo: 2 }));
     log.push(entry('Answered', { answered: true }));
     const { unanswered } = aggregateInsights(log, NOW);
     expect(unanswered).toHaveLength(LATEST_UNANSWERED);

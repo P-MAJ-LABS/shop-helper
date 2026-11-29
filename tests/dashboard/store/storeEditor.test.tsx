@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../src/dashboard/App';
@@ -110,7 +110,7 @@ describe('the Store editor', () => {
       'Store name is required.',
     );
     expect(services.saveProfile).not.toHaveBeenCalled();
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('Unsaved changes');
 
     await type('Store name', 'Fixed Shop');
     await type('Email', 'a@b.test');
@@ -131,7 +131,71 @@ describe('the Store editor', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Nothing was saved');
     expect(alert.textContent).toContain('permission-denied');
+    expect(screen.getByRole('status').textContent).toBe('Unsaved changes');
+  });
+
+  it('keeps Save in a bar pinned to the bottom of the editor card', async () => {
+    const form = await openEditor();
+    const bar = screen.getByTestId('save-bar');
+    expect(bar.parentElement).toBe(form);
+    expect(form.lastElementChild).toBe(bar);
+    expect(within(bar).getByRole('button', { name: 'Save' })).toBeTruthy();
+    expect(bar.className).toBe('save-bar');
+  });
+
+  it('shows "Unsaved changes" after an edit and "Saved" once saved', async () => {
+    await openEditor();
     expect(screen.getByRole('status').textContent).toBe('');
+    await type('Store name', 'Corner Shop');
+    expect(screen.getByRole('status').textContent).toBe('Unsaved changes');
+    await type('Phone', '555-0100');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByText('Saved')).getAttribute('role')).toBe('status');
+    expect(screen.getByRole('status').textContent).toBe('Saved');
+    // Editing back to what is saved is not an unsaved change.
+    await type('Store name', 'Corner Sho');
+    expect(screen.getByRole('status').textContent).toBe('Unsaved changes');
+    await type('Store name', 'Corner Shop');
+    expect(screen.getByRole('status').textContent).not.toBe('Unsaved changes');
+  });
+
+  it('asks before leaving with unsaved changes, and "Leave without saving" leaves', async () => {
+    await openEditor();
+    await userEvent.click(screen.getByRole('link', { name: 'Insights' }));
+    // Nothing unsaved: the link just goes.
+    expect(window.location.hash).toBe('#/insights');
+    await userEvent.click(screen.getByRole('link', { name: 'Store' }));
+    await screen.findByRole('form', { name: 'Store info' });
+
+    await type('Store name', 'Half typed');
+    await userEvent.click(screen.getByRole('link', { name: 'Embed' }));
+    expect(window.location.hash).toBe('#/store');
+    expect(screen.getByRole('alert').textContent).toContain('You have unsaved changes. Save them first, or leave without saving.');
+    expect(screen.getByRole('button', { name: 'Save and continue' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    expect(window.location.hash).toBe('#/embed');
+    expect(services.saveProfile).not.toHaveBeenCalled();
+    expect(screen.queryByRole('form', { name: 'Store info' })).toBeNull();
+  });
+
+  it('"Save and continue" saves, then goes where the owner was headed', async () => {
+    await openEditor();
+    await type('Store name', 'Corner Shop');
+    await userEvent.click(screen.getByRole('link', { name: 'Budget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    // Validation still applies: no contact yet, so nothing is saved and the editor stays.
+    expect(services.saveProfile).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/store');
+    expect(screen.getAllByRole('alert').some((alert) => alert.textContent?.includes('Contact needs at least one of phone, email or address.'))).toBe(true);
+
+    await type('Phone', '555-0100');
+    await userEvent.click(screen.getByRole('link', { name: 'Budget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/budget'));
+    expect(services.saveProfile).toHaveBeenCalledTimes(1);
+    expect(services.saveProfile.mock.calls[0][1]).toMatchObject({ name: 'Corner Shop', contact: { phone: '555-0100' } });
+    expect(screen.getByTestId('store-name').textContent).toBe('Corner Shop');
   });
 
   it('adds a new FAQ with a question pre-filled from Insights, after the existing ones', async () => {
@@ -155,6 +219,24 @@ describe('the Store editor', () => {
     expect((await screen.findByRole('status')).textContent).toBe('Saved');
     expect(services.saveProfile.mock.calls[0][1].faqs).toHaveLength(4);
     expect(services.saveProfile.mock.calls[0][1].faqs[3]).toEqual({ question: 'Do you sell ashwagandha?', answer: 'Not yet.' });
+  });
+
+  it('"Save and continue" after "Add as FAQ" lands on the page the owner picked, with its hash', async () => {
+    await openEditor();
+    const [store] = services.stores.values();
+    services.stores.set(store.id, { ...store, profile: demoStoreProfile() });
+    cleanup();
+    window.history.replaceState(null, '', `/?twin=device#/store?faq=${encodeURIComponent('Do you offer student discounts?')}`);
+    await openEditor();
+    await type('FAQ 4 answer', 'Yes, 10% off with a student ID.');
+    await userEvent.click(screen.getByRole('link', { name: 'Budget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Store info' })).toBeNull());
+    expect(window.location.hash).toBe('#/budget');
+    expect(services.saveProfile.mock.calls[0][1].faqs[3]).toEqual({
+      question: 'Do you offer student discounts?',
+      answer: 'Yes, 10% off with a student ID.',
+    });
   });
 
   it('gives every field a unique, stable name and a label, for any number of product and FAQ rows', async () => {

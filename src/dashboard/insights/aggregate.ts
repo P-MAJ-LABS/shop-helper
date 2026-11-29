@@ -24,8 +24,30 @@ export interface Insights {
   topics: Counted<Topic>[];
   /** Products visitors wanted that the catalog lacks, most asked first. */
   considerStocking: Counted[];
-  /** The newest unanswered questions first, at most `LATEST_UNANSWERED`. */
-  unanswered: LoggedQuestion[];
+  /** Unanswered questions grouped by `questionKey`, most recently asked first, at most `LATEST_UNANSWERED`. */
+  unanswered: UnansweredQuestion[];
+}
+
+/** One unanswered question however it was worded: its latest wording and how often it was asked. */
+export interface UnansweredQuestion {
+  question: string;
+  count: number;
+  lastAskedAt: Date;
+}
+
+/** Groups unanswered questions by `questionKey`; `newestFirst` must be sorted newest first, and so is the result. */
+export function groupUnanswered(newestFirst: readonly LoggedQuestion[]): UnansweredQuestion[] {
+  const groups = new Map<string, UnansweredQuestion>();
+  for (const entry of newestFirst) {
+    if (entry.answered) continue;
+    const key = questionKey(entry.question);
+    if (key === '') continue;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { question: entry.question.trim(), count: 1, lastAskedAt: entry.createdAt });
+  }
+  // A Map keeps insertion order: each group sits where its newest entry was seen.
+  return [...groups.values()].slice(0, LATEST_UNANSWERED);
 }
 
 /**
@@ -91,6 +113,6 @@ export function aggregateInsights(questions: readonly LoggedQuestion[], now: Dat
       (topic) => topic,
     ) as Counted<Topic>[],
     considerStocking: countBy(missing, (name) => name.trim().toLowerCase().replace(/\s+/g, ' ')),
-    unanswered: recent.filter((entry) => !entry.answered).slice(0, LATEST_UNANSWERED),
+    unanswered: groupUnanswered(recent),
   };
 }

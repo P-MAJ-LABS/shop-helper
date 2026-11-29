@@ -177,10 +177,12 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Keeps the page from scrolling sideways at phone width. */
+/* Keeps the page from scrolling sideways at phone width. `clip` (where supported) does it without
+   making body a scroll container, which would stop the Store editor's sticky save bar from sticking. */
 html,
 body {
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .panel {
@@ -297,8 +299,39 @@ body {
   padding: 8px 16px;
 }
 
-.save-row {
-  margin-top: 24px;
+/* Pinned to the bottom of the editor card so Save stays in view on a long form. */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 24px -24px -24px;
+  padding: 16px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  z-index: 1;
+}
+
+.save-bar .form-error {
+  margin-top: 8px;
+}
+
+.leave-notice {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: #e8f3ec;
+}
+
+.leave-notice p {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .save-status {
@@ -446,6 +479,11 @@ body {
   overflow-wrap: anywhere;
 }
 
+.unanswered-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .unanswered-row .button {
   padding: 8px 16px;
   text-decoration: none;
@@ -516,5 +554,10 @@ body {
 
   .panel {
     padding: 16px;
+  }
+
+  .save-bar {
+    margin: 16px -16px -16px;
+    padding: 12px 16px;
   }
 }

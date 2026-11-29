@@ -6,6 +6,7 @@ import { reasonOf } from '../auth/services';
 import { FaqFields } from './FaqFields';
 import { FieldMessages, inputId, messagesFor, TextField } from './fields';
 import { ProductsFields } from './ProductsFields';
+import { SaveBar, type SaveStatus } from './SaveBar';
 
 interface StoreEditorProps {
   store: Store;
@@ -15,23 +16,35 @@ interface StoreEditorProps {
   onFaqAdded: () => void;
   save: (profile: StoreProfile) => Promise<void>;
   onSaved: (profile: StoreProfile) => void;
+  /** Told whenever the form starts or stops differing from what was last saved. */
+  onDirtyChange: (dirty: boolean) => void;
+  /** The owner clicked away with unsaved changes: show "Save and continue" / "Leave without saving". */
+  leaving: boolean;
+  /** Goes where the owner was headed. */
+  onLeave: () => void;
 }
-
-type Status = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string };
 
 function withFaq(profile: StoreProfile, question: string | null): StoreProfile {
   return question ? { ...profile, faqs: [...profile.faqs, { question, answer: '' }] } : profile;
 }
 
 /** The Store editor: every field of the store's public info, checked before anything is saved. */
-export function StoreEditor({ store, faqQuestion, onFaqAdded, save, onSaved }: StoreEditorProps) {
+export function StoreEditor({ store, faqQuestion, onFaqAdded, save, onSaved, onDirtyChange, leaving, onLeave }: StoreEditorProps) {
   const [draft, setDraft] = useState<StoreProfile>(() => withFaq(store.profile, faqQuestion));
+  const [lastSaved, setLastSaved] = useState<StoreProfile>(store.profile);
   const [issues, setIssues] = useState<FieldIssue[]>([]);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [status, setStatus] = useState<SaveStatus>({ kind: 'idle' });
   const addedFaq = useRef(faqQuestion);
+  // onFaqAdded rewrites the hash, so it runs once per question, not on every render: a later
+  // render (say, while "Save and continue" navigates away) must not put the Store hash back.
+  const reportedFaq = useRef<string | null>(null);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(lastSaved);
+
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   useEffect(() => {
-    if (faqQuestion === null) return;
+    if (faqQuestion === null || reportedFaq.current === faqQuestion) return;
+    reportedFaq.current = faqQuestion;
     if (addedFaq.current !== faqQuestion) {
       addedFaq.current = faqQuestion;
       setDraft((current) => withFaq(current, faqQuestion));
@@ -44,22 +57,35 @@ export function StoreEditor({ store, faqQuestion, onFaqAdded, save, onSaved }: S
     if (status.kind !== 'saving') setStatus({ kind: 'idle' });
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const found = validateStoreProfile(draft);
+  /** Checks and saves the form as it is now; true when it was saved. */
+  async function saveDraft(): Promise<boolean> {
+    const saving = draft;
+    const found = validateStoreProfile(saving);
     setIssues(found);
     if (found.length > 0) {
       setStatus({ kind: 'idle' });
-      return;
+      return false;
     }
     setStatus({ kind: 'saving' });
     try {
-      await save(draft);
+      await save(saving);
+      setLastSaved(saving);
       setStatus({ kind: 'saved' });
-      onSaved(draft);
+      onSaved(saving);
+      return true;
     } catch (error) {
       setStatus({ kind: 'failed', message: `Nothing was saved. Please try again. (${reasonOf(error)})` });
+      return false;
     }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void saveDraft();
+  }
+
+  async function saveAndContinue() {
+    if (await saveDraft()) onLeave();
   }
 
   const field = { issues };
@@ -133,19 +159,7 @@ export function StoreEditor({ store, faqQuestion, onFaqAdded, save, onSaved }: S
         </div>
       </fieldset>
 
-      <div className="save-row">
-        <button type="submit" name="save" aria-label="Save" className="button button-primary" disabled={status.kind === 'saving'}>
-          {status.kind === 'saving' ? 'Saving…' : 'Save'}
-        </button>
-        <span role="status" className="save-status">
-          {status.kind === 'saved' && 'Saved'}
-        </span>
-        {status.kind === 'failed' && (
-          <p className="form-error" role="alert">
-            {status.message}
-          </p>
-        )}
-      </div>
+      <SaveBar status={status} dirty={dirty} leaving={leaving} onSaveAndContinue={() => void saveAndContinue()} onLeave={onLeave} />
     </form>
   );
 }

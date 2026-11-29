@@ -66,8 +66,11 @@ describe('the Insights page', () => {
     const topics = within(screen.getByRole('region', { name: 'Questions per topic' })).getAllByRole('listitem');
     expect(topics[0].textContent).toBe('Products5');
     const unanswered = within(screen.getByRole('region', { name: "Couldn't answer" })).getAllByRole('listitem');
-    expect(unanswered).toHaveLength(5);
+    expect(unanswered).toHaveLength(3);
     expect(unanswered[0].textContent).toContain('Do you offer student discounts?');
+    expect(unanswered[2].textContent).toContain('Do you sell ashwagandha?');
+    expect(within(unanswered[2]).getByLabelText('Asked 3 times')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Add as FAQ: Do you sell ashwagandha?' })).toHaveLength(1);
     expect(screen.queryByText('Old question?')).toBeNull();
   });
 
