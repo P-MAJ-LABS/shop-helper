@@ -6,6 +6,8 @@
  * A build that is not for the emulators also fails when a setting the app
  * cannot start without is missing (the list src/firebase/env.ts checks at
  * start-up), so a broken deploy is caught at build time, not by visitors.
+ * A production build may not be an emulator build at all: it would point
+ * every shop's widget at 127.0.0.1.
  *
  * A build accepts VITE_AI_TWIN unset, empty or "false" and nothing else: the
  * app reads "true" in any letter case as on and refuses to start on any other
@@ -42,7 +44,14 @@ export function checkBuildEnv({ command, mode, env }) {
 				"and never ships: unset VITE_AI_TWIN or set it to false (check the shell and the .env files), then build again.",
 		);
 	}
-	if (command !== "build" || String(env.VITE_USE_EMULATORS ?? "").trim().toLowerCase() === "true") return;
+	const emulators = String(env.VITE_USE_EMULATORS ?? "").trim().toLowerCase() === "true";
+	if (command === "build" && emulators && mode === "production") {
+		throw new Error(
+			'VITE_USE_EMULATORS is "true" in a production build, which would point every widget at 127.0.0.1. ' +
+				"Set it to false in .env.production, or build for the emulators with --mode development.",
+		);
+	}
+	if (command !== "build" || emulators) return;
 	const missing = REQUIRED_OUTSIDE_EMULATORS.filter((name) => blank(env[name]));
 	if (missing.length > 0) {
 		throw new Error(

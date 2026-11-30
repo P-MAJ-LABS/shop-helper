@@ -30,8 +30,10 @@ describe('checkBuildEnv', () => {
       expect(() => checkBuildEnv({ command: 'build', mode, env: {} })).toThrow(REQUIRED_OUTSIDE_EMULATORS.join(', '));
     });
 
-    it('lets a build for the emulators leave them out', () => {
-      expect(() => checkBuildEnv({ command: 'build', mode, env: { VITE_USE_EMULATORS: 'true' } })).not.toThrow();
+    it('lets a non-production build for the emulators leave them out, and refuses a production one', () => {
+      const build = () => checkBuildEnv({ command: 'build', mode, env: { ...REAL_PROJECT, VITE_USE_EMULATORS: 'true' } });
+      if (mode === 'production') expect(build).toThrow(/VITE_USE_EMULATORS/);
+      else expect(build).not.toThrow();
     });
   });
 
