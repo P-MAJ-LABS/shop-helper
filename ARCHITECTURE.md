@@ -1,4 +1,4 @@
-# Architecture — shop-helper-claude
+# Architecture — Shop Helper
 
 What owns what. Structural facts (importer counts, dependencies, oversized
 files) are generated in [docs/codebase-map.md](docs/codebase-map.md); this doc
