@@ -180,6 +180,29 @@ describe('the reply schema the on-device model is held to', () => {
   });
 });
 
+describe('the products a question names, next to the question', () => {
+  // On device, "is there berry blast pre" got "I don't have that information":
+  // the small model missed the product in the full catalog list.
+  it.each(['is there berry blast pre', 'Is the Berry Blast Pre-Workout in stock?', 'berry blast?'])(
+    'repeats the catalog line for %j right before the question',
+    (question) => {
+      const user = buildPrompt(demoStoreProfile(), [], question).user;
+      const line = user.indexOf('- Berry Blast Pre-Workout | price: $34.99 | out of stock');
+      expect(line).toBeGreaterThan(-1);
+      expect(line).toBeLessThan(user.indexOf("Visitor's question:"));
+    },
+  );
+
+  it('adds nothing for a question that names no product', () => {
+    const user = buildPrompt(demoStoreProfile(), [], 'What are your hours?').user;
+    expect(user).toBe("Visitor's question: What are your hours?");
+  });
+
+  it('adds nothing for a product the catalog does not have', () => {
+    expect(buildPrompt(demoStoreProfile(), [], 'Do you sell ashwagandha?').user).not.toContain('Catalog products');
+  });
+});
+
 describe('the question and the conversation', () => {
   it('is only the question when there is no conversation yet', () => {
     expect(user).toBe("Visitor's question: Do you sell ashwagandha?");

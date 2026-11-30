@@ -1,5 +1,5 @@
-import { fallbackTags } from './tagging';
-import { TOPICS, type ChatTurn, type StoreProfile } from './types';
+import { fallbackTags, mentionedProducts } from './tagging';
+import { TOPICS, type ChatTurn, type Product, type StoreProfile } from './types';
 
 /** How many of the latest conversation messages go into a prompt; older ones are left out to keep it small. */
 export const HISTORY_TURNS_IN_PROMPT = 6;
@@ -18,17 +18,35 @@ function line(label: string, value: string): string {
   return `${label}: ${value.trim() || NOT_GIVEN}`;
 }
 
+function productLine(product: Product): string {
+  return [
+    `- ${product.name.trim()}`,
+    `price: ${product.price.trim() || NOT_GIVEN}`,
+    product.inStock ? 'in stock' : 'out of stock',
+    ...(product.description.trim() ? [product.description.trim()] : []),
+  ].join(' | ');
+}
+
+function namedProducts(store: StoreProfile): Product[] {
+  return store.products.filter((product) => product.name.trim() !== '');
+}
+
 function productLines(store: StoreProfile): string[] {
-  const named = store.products.filter((product) => product.name.trim() !== '');
+  const named = namedProducts(store);
   if (named.length === 0) return ['(no products listed)'];
-  return named.map((product) =>
-    [
-      `- ${product.name.trim()}`,
-      `price: ${product.price.trim() || NOT_GIVEN}`,
-      product.inStock ? 'in stock' : 'out of stock',
-      ...(product.description.trim() ? [product.description.trim()] : []),
-    ].join(' | '),
-  );
+  return named.map(productLine);
+}
+
+/**
+ * The catalog lines for the products the question names, repeated right
+ * before it. Chrome's small on-device model missed "Berry Blast Pre-Workout"
+ * in the full list and said the shop had no info on it; next to the question
+ * it is hard to miss.
+ */
+function matchingProducts(store: StoreProfile, question: string): string[] {
+  const found = mentionedProducts(question, namedProducts(store));
+  if (found.length === 0) return [];
+  return ['Catalog products this question names (from the STORE INFO):', ...found.map(productLine), ''];
 }
 
 function faqLines(store: StoreProfile): string[] {
@@ -195,6 +213,6 @@ export function buildPrompt(store: StoreProfile, history: readonly ChatTurn[], q
       storeInfo(store),
       examples(store),
     ].join('\n\n'),
-    user: [...conversation(history), `Visitor's question: ${question.trim()}`].join('\n'),
+    user: [...conversation(history), ...matchingProducts(store, question), `Visitor's question: ${question.trim()}`].join('\n'),
   };
 }
