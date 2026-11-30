@@ -26,7 +26,7 @@ module does NOT own when a neighbour is easy to confuse with it.
 |---|---|
 | `index.html`, `demo/index.html` | the dashboard page and the demo shop page (Vite multi-page inputs) |
 | `vite.config.ts`, `vite.widget.config.ts` | the pages build and the widget build; both run the build check |
-| `scripts/check-build-env.mjs` | the build check: a build with the AI twin switched on fails |
+| `scripts/check-build-env.mjs` | the build check: a build with the AI twin switched on fails, and so does a non-emulator build missing a setting the app needs |
 | `scripts/with-emulators.mjs` | runs a command with the Auth and Firestore emulators up, on free ports |
 | `scripts/emulator-hosts.mjs` | fixes the emulator addresses into the code at build time |
 | `scripts/dev-all.mjs`, `scripts/seed-demo.mjs` | the one-command local run and the demo seed |

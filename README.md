@@ -155,11 +155,15 @@ These are the owner's steps; nothing in this repo deploys by itself.
 6. **Deploy.** Build, then deploy the rules, indexes and hosting:
 
    ```sh
-   npm run build
    npx firebase login
-   npx firebase use --add
-   npx firebase deploy --only firestore:rules,firestore:indexes,hosting
+   npx firebase use --add          # pick your project and name the alias "live"
+   npx firebase deploy --only firestore:rules,firestore:indexes,hosting -P live
    ```
+
+   Hosting builds first (`npm run build`, from `firebase.json`'s predeploy), and the
+   build fails if a setting the app needs is missing. The default project in
+   `.firebaserc` is the emulators' `demo-shop-helper`, so always deploy with `-P live`.
+   `firestore.indexes.json` also sets the 90-day TTL policy on `questions.expireAt`.
 
    Shops paste the snippet from the dashboard's Embed page into their sites.
 
