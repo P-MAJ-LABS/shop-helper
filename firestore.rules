@@ -270,16 +270,25 @@ service cloud.firestore {
       }
 
       // The total only ever goes up by one, so an ID is never taken twice,
-      // even after the owner deletes the log.
+      // even after the owner deletes the log. A step is only allowed with the
+      // question it numbers written in the same request: stepping it alone
+      // would use up the window and keep real visitors' questions out.
+      function logsQuestion(total) {
+        return existsAfter(/databases/$(database)/documents/stores/$(storeId)/questions/$(string(total)));
+      }
+
       match /limits/questions {
         allow get: if true;
         allow create: if exists(storePath(storeId))
           && hasKeys(request.resource.data, ['total', 'windowStart', 'windowCount'])
           && request.resource.data.total == 1
-          && windowStep(null, request.resource.data, 20);
-        allow update: if hasKeys(request.resource.data, ['total', 'windowStart', 'windowCount'])
+          && windowStep(null, request.resource.data, 20)
+          && logsQuestion(1);
+        allow update: if exists(storePath(storeId))
+          && hasKeys(request.resource.data, ['total', 'windowStart', 'windowCount'])
           && request.resource.data.total == resource.data.total + 1
-          && windowStep(resource.data, request.resource.data, 20);
+          && windowStep(resource.data, request.resource.data, 20)
+          && logsQuestion(request.resource.data.total);
       }
     }
   }

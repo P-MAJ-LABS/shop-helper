@@ -144,6 +144,24 @@ describe('how fast questions can be logged', () => {
     await assertSucceeds(logQuestion(visitor, store, questionEntry()));
   });
 
+  // Stepping the counter with no question beside it used up the window, so
+  // a script could keep every real visitor's question out of the log.
+  it('refuses a step of the counter with no question written beside it', async () => {
+    const store = await seedStore(env, 'owner-1');
+    const limit = doc(visitor, 'stores', store, 'limits', 'questions');
+    await assertFails(setDoc(limit, { total: 1, windowStart: serverTimestamp(), windowCount: 1 }));
+    await logQuestion(visitor, store, questionEntry());
+    await assertFails(updateDoc(limit, { total: 2, windowCount: 2 }));
+    await assertSucceeds(logQuestion(visitor, store, questionEntry()));
+  });
+
+  it('refuses a step of the counter on a store that does not exist', async () => {
+    const missing = `missing-${randomUUID()}`;
+    await seed(env, `stores/${missing}/limits/questions`, { total: 1, windowStart: new Date(Date.now() - 61_000), windowCount: 1 });
+    const limit = doc(visitor, 'stores', missing, 'limits', 'questions');
+    await assertFails(updateDoc(limit, { total: 2, windowStart: serverTimestamp(), windowCount: 1 }));
+  });
+
   it('never lets the count go backwards, so an ID is never taken twice', async () => {
     const store = await seedStore(env, 'owner-1');
     await logQuestion(visitor, store, questionEntry());

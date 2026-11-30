@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "demo-shop-helper"
+    "default": "demo-shop-helper",
+    "emulators": "demo-shop-helper",
+    "live": "shop-helper-pmaj"
   }
 }
