@@ -1,5 +1,7 @@
 # Shop Helper
 
+Built by **P MAJ LABS LLC**.
+
 ## What it is
 
 Shop Helper is a free AI chat helper for small-business websites. The shop owner signs
@@ -169,4 +171,4 @@ These are the owner's steps; nothing in this repo deploys by itself.
 
 ## Licence
 
-Apache License 2.0; see `LICENSE`.
+Copyright 2026 P MAJ LABS LLC. Licensed under the Apache License 2.0; see `LICENSE`.

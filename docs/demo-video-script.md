@@ -63,5 +63,6 @@ type an answer, Save.
 
 **Screen:** back to the shop with an On this device answer showing.
 
-> "Shop Helper: Firebase AI Logic hybrid inference, Firestore, Auth, App Check and
-> Remote Config, built so a small shop gets an AI helper that's free by default."
+> "Shop Helper, by P MAJ LABS: Firebase AI Logic hybrid inference, Firestore, Auth,
+> App Check and Remote Config, built so a small shop gets an AI helper that's free by
+> default."
