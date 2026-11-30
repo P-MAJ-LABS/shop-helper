@@ -1,5 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import { getAI, getGenerativeModel, InferenceMode, type AI, type LanguageModelCreateOptions } from 'firebase/ai';
+import { REPLY_SCHEMA } from '../shared/prompt';
 import type { AiLegs, DeviceAvailability, LegReply, LegRequest } from './legs';
 
 /** English text in, English text out: what the helper asks of Chrome's model, and what its availability is read for. */
@@ -37,7 +38,8 @@ export function createFirebaseLegs(app: FirebaseApp): AiLegs {
     async askDevice(request: LegRequest): Promise<LegReply> {
       const model = getGenerativeModel(service(), {
         mode: InferenceMode.ONLY_ON_DEVICE,
-        onDeviceParams: { createOptions: CREATE_OPTIONS },
+        // Chrome holds the small on-device model to the reply's JSON shape.
+        onDeviceParams: { createOptions: CREATE_OPTIONS, promptOptions: { responseConstraint: REPLY_SCHEMA } },
       });
       // The on-device session drops systemInstruction, so the system text leads the prompt.
       const result = await model.generateContent(`${request.prompt.system}\n\n${request.prompt.user}`);

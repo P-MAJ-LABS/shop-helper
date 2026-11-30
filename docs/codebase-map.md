@@ -11,7 +11,7 @@ This file owns the facts that drift. ARCHITECTURE.md owns the meaning.
 
 | Module | Importers | Files | Size | Oversized |
 |---|--:|--:|:--:|--:|
-| `src/shared/` | 16 | 10 | M |  |
+| `src/shared/` | 17 | 10 | M |  |
 | `src/data/` | 12 | 5 | M |  |
 | `src/firebase/` | 6 | 5 | S |  |
 | `src/config/` | 4 | 1 | S |  |
